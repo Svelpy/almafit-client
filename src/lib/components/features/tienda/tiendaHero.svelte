@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { cubicInOut } from 'svelte/easing';
 	import { draw } from 'svelte/transition';
+	import { PUBLIC_TIENDA_SLOGAN } from '$app/env/public';
 	import { asset } from '$app/paths';
 	import { WhatsappIcon } from '#lib/icons/outline/index.ts';
 	import type { TiendaConfigPublica } from '#lib/interfaces/index.ts';
@@ -27,18 +28,23 @@
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- ancla en la misma página y enlace a wa.me -->
 <section
-	aria-labelledby="hero-titulo"
+	aria-labelledby={PUBLIC_TIENDA_SLOGAN ? 'hero-titulo' : undefined}
 	class="grid items-center gap-8 pt-2 pb-14 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:pt-8 md:pb-20"
 >
 	<div class="order-2 max-w-2xl md:order-1">
-		<h1
-			id="hero-titulo"
-			class="font-display text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.05] tracking-[0.02em] text-light-three dark:text-dark-three"
-		>
-			Kéfir natural, como vos.
-		</h1>
+		<!-- El slogan viene del entorno (PUBLIC_TIENDA_SLOGAN); sin él no se muestra -->
+		{#if PUBLIC_TIENDA_SLOGAN}
+			<h1
+				id="hero-titulo"
+				class="font-display text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.05] tracking-[0.02em] text-light-three dark:text-dark-three"
+			>
+				{PUBLIC_TIENDA_SLOGAN}
+			</h1>
+		{/if}
 		{#if tienda.descripcion}
-			<p class="mt-6 max-w-[52ch] text-base leading-relaxed text-light-two_d dark:text-dark-two_d">
+			<p
+				class="mt-6 max-w-[52ch] text-base leading-relaxed text-light-two_d first:mt-0 dark:text-dark-two_d"
+			>
 				{tienda.descripcion}
 			</p>
 		{/if}

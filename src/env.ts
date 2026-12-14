@@ -17,5 +17,16 @@ export const variables = defineEnvVars({
 		static: true,
 		description: 'URL pública del sitio, usada para canonical y Open Graph',
 		schema: z.url().transform((url) => url.replace(/\/+$/, ''))
+	},
+	PUBLIC_TIENDA_SLOGAN: {
+		public: true,
+		static: true,
+		description:
+			'Slogan del inicio de la tienda (p. ej. "Kéfir natural, como vos."); vacío: no se muestra',
+		schema: z
+			.string()
+			.trim()
+			.optional()
+			.transform((slogan) => slogan || undefined)
 	}
 });

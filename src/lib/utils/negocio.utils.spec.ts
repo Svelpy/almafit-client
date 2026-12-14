@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Tienda, TiendaFormValues } from '#lib/interfaces/index.ts';
 import { tiendaSchema } from '#lib/zod/index.ts';
-import { buildTiendaPatch, tiendaFormSignature, toTiendaForm } from './negocio.utils';
+import {
+	buildTiendaPatch,
+	separarWhatsapp,
+	tiendaFormSignature,
+	toTiendaForm
+} from './negocio.utils';
 
 const tienda = (overrides: Partial<Tienda> = {}): Tienda => ({
 	nombre_tienda: 'Tienda Moda',
@@ -61,6 +66,19 @@ describe('toTiendaForm', () => {
 	});
 });
 
+describe('separarWhatsapp', () => {
+	it('separa el código de país según su largo (1, 2 o 3 dígitos)', () => {
+		expect(separarWhatsapp('+59171234567')).toEqual({ codigo: '591', numero: '71234567' });
+		expect(separarWhatsapp('+5491123456789')).toEqual({ codigo: '54', numero: '91123456789' });
+		expect(separarWhatsapp('+12025550123')).toEqual({ codigo: '1', numero: '2025550123' });
+	});
+
+	it('sin WhatsApp propone 591; uno guardado sin código deja el código vacío', () => {
+		expect(separarWhatsapp(null)).toEqual({ codigo: '591', numero: '' });
+		expect(separarWhatsapp('65005443')).toEqual({ codigo: '', numero: '65005443' });
+	});
+});
+
 describe('tiendaFormSignature', () => {
 	it('ignora espacios, horas de días cerrados y filas de redes vacías', () => {
 		const values = toTiendaForm(tienda());
@@ -87,6 +105,13 @@ describe('buildTiendaPatch', () => {
 			values.telefono = '71234567';
 		});
 		expect(patch).toEqual({ ciudad: null, telefono: '71234567' });
+	});
+
+	it('completar el código de un WhatsApp guardado sin él lo envía en formato internacional', () => {
+		const patch = patchDe(tienda({ whatsapp: '65005443' }), (values) => {
+			values.whatsapp_codigo = '591';
+		});
+		expect(patch).toEqual({ whatsapp: '+59165005443' });
 	});
 
 	it('el horario y las redes se envían completos si cambian, sin importar el orden', () => {

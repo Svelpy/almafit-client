@@ -62,6 +62,9 @@ export interface TiendaFormValues {
 	descripcion: string;
 	email_contacto: string;
 	telefono: string;
+	/** Código de país del WhatsApp, solo dígitos (p. ej. `591`); se une a `whatsapp` al guardar */
+	whatsapp_codigo: string;
+	/** Número de WhatsApp sin el código de país */
 	whatsapp: string;
 	direccion: string;
 	map_url: string;

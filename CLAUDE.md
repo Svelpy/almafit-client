@@ -42,7 +42,7 @@ Vitest has two projects: `server` (node, `src/**/*.{test,spec}.ts`) and `client`
 
 ## Environment
 
-`src/env.ts` declares the env vars with zod (`defineEnvVars`); they are static + public and imported from `$app/env/public`: `VITE_API_ENDPOINT` (API base URL **including `/api/v1`**, so service paths are written as `/usuarios/me`, `/config/`) and `PUBLIC_SITE_URL`.
+`src/env.ts` declares the env vars with zod (`defineEnvVars`); they are static + public and imported from `$app/env/public`: `VITE_API_ENDPOINT` (API base URL **including `/api/v1`**, so service paths are written as `/usuarios/me`, `/config/`) `PUBLIC_SITE_URL` and the optional `PUBLIC_TIENDA_SLOGAN` (the home hero's `<h1>`; unset or empty renders no heading).
 
 ## Architecture
 

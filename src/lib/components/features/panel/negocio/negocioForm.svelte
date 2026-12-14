@@ -196,18 +196,33 @@
 			description="Los clientes envían sus pedidos al WhatsApp; el resto se muestra en el pie de la tienda."
 		>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Input
-					id="{id}-whatsapp"
-					type="tel"
-					inputmode="tel"
-					label="WhatsApp (opcional)"
-					bind:value={values.whatsapp}
-					error={errors.whatsapp}
-					aria-invalid={!!errors.whatsapp}
-					maxlength={TIENDA_LIMITS.TELEFONO_MAX}
-					placeholder="Con código de país, p. ej. +59171234567"
-					autocomplete="off"
-				/>
+				<!-- wa.me exige el código de país: sin él, el enlace falla en la app del celular -->
+				<div class="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 sm:col-span-2">
+					<Input
+						id="{id}-whatsapp-codigo"
+						type="tel"
+						inputmode="numeric"
+						label="Código de país"
+						bind:value={values.whatsapp_codigo}
+						error={errors.whatsapp_codigo}
+						aria-invalid={!!errors.whatsapp_codigo}
+						maxlength={4}
+						placeholder="+591"
+						autocomplete="off"
+					/>
+					<Input
+						id="{id}-whatsapp"
+						type="tel"
+						inputmode="tel"
+						label="WhatsApp (opcional)"
+						bind:value={values.whatsapp}
+						error={errors.whatsapp}
+						aria-invalid={!!errors.whatsapp}
+						maxlength={TIENDA_LIMITS.TELEFONO_MAX}
+						placeholder="Sin el código, p. ej. 71234567"
+						autocomplete="off"
+					/>
+				</div>
 				<Input
 					id="{id}-telefono"
 					type="tel"
@@ -222,7 +237,6 @@
 				/>
 				<Input
 					id="{id}-email"
-					class="sm:col-span-2"
 					type="email"
 					inputmode="email"
 					label="Correo de contacto (opcional)"

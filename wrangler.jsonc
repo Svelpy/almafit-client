@@ -1,5 +1,5 @@
 // Despliegue en Cloudflare Workers (adapter-cloudflare). `pnpm deploy` compila y sube.
-// VITE_API_ENDPOINT y PUBLIC_SITE_URL son estáticas: se fijan al compilar (.env / variables del build),
+// VITE_API_ENDPOINT, PUBLIC_SITE_URL y PUBLIC_TIENDA_SLOGAN son estáticas: se fijan al compilar (.env / variables del build),
 // no en las variables del Worker.
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",

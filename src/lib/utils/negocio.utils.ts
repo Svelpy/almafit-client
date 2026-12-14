@@ -10,15 +10,47 @@ import type { TiendaFormData } from '#lib/zod/index.ts';
 /** Horas que se proponen al abrir un día que estaba cerrado */
 export const HORARIO_DEFAULT = { apertura: '09:00', cierre: '18:00' } as const;
 
+/** Código de país que se propone cuando todavía no hay WhatsApp (Bolivia) */
+export const WHATSAPP_CODIGO_DEFAULT = '591';
+
+// Códigos de país de 1 y 2 dígitos (UIT E.164); el resto tiene 3. Como ningún código es prefijo de
+// otro, con esta lista basta para separar el código del número sin ambigüedad.
+const CODIGOS_2_DIGITOS = new Set(
+	'20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98'.split(
+		' '
+	)
+);
+
+/**
+ * Separa el WhatsApp guardado en código de país y número. Uno guardado sin `+` (formato local, de
+ * antes de existir el campo del código) deja el código vacío para que se complete al editar.
+ */
+export function separarWhatsapp(whatsapp: string | null): { codigo: string; numero: string } {
+	const valor = (whatsapp ?? '').trim();
+	if (!valor) return { codigo: WHATSAPP_CODIGO_DEFAULT, numero: '' };
+	if (!valor.startsWith('+')) return { codigo: '', numero: valor };
+
+	const digitos = valor.slice(1).replace(/\D/g, '');
+	const largo =
+		digitos[0] === '1' || digitos[0] === '7'
+			? 1
+			: CODIGOS_2_DIGITOS.has(digitos.slice(0, 2))
+				? 2
+				: 3;
+	return { codigo: digitos.slice(0, largo), numero: digitos.slice(largo) };
+}
+
 /** Valores iniciales del formulario "Mi negocio" a partir de la configuración guardada */
 export function toTiendaForm(tienda: Tienda): TiendaFormValues {
 	const horario = tienda.horario ?? {};
+	const whatsapp = separarWhatsapp(tienda.whatsapp);
 	return {
 		nombre_tienda: tienda.nombre_tienda,
 		descripcion: tienda.descripcion ?? '',
 		email_contacto: tienda.email_contacto ?? '',
 		telefono: tienda.telefono ?? '',
-		whatsapp: tienda.whatsapp ?? '',
+		whatsapp_codigo: whatsapp.codigo,
+		whatsapp: whatsapp.numero,
 		direccion: tienda.direccion ?? '',
 		map_url: tienda.map_url ?? '',
 		ciudad: tienda.ciudad ?? '',

@@ -9,6 +9,7 @@ const valores = (overrides: Partial<TiendaFormValues> = {}): TiendaFormValues =>
 	descripcion: '',
 	email_contacto: '',
 	telefono: '',
+	whatsapp_codigo: '591',
 	whatsapp: '',
 	direccion: '',
 	map_url: '',
@@ -38,11 +39,33 @@ describe('tiendaSchema', () => {
 		expect(errores(valores({ nombre_tienda: '   ' }))).toHaveProperty('nombre_tienda');
 	});
 
-	it('valida teléfono y WhatsApp como la API', () => {
-		expect(errores(valores({ telefono: '71234567', whatsapp: '+59171234567' }))).toEqual({});
+	it('valida el teléfono como la API', () => {
+		expect(errores(valores({ telefono: '71234567' }))).toEqual({});
 		expect(errores(valores({ telefono: '7123 4567' }))).toHaveProperty('telefono');
-		expect(errores(valores({ whatsapp: '12345' }))).toHaveProperty('whatsapp');
-		expect(errores(valores({ whatsapp: '+' + '1'.repeat(20) }))).toHaveProperty('whatsapp');
+	});
+
+	it('une el código de país y el número del WhatsApp en formato internacional', () => {
+		expect(tiendaSchema.parse(valores({ whatsapp: '71234567' })).whatsapp).toBe('+59171234567');
+		expect(
+			tiendaSchema.parse(valores({ whatsapp_codigo: ' +54 ', whatsapp: '9 11 2345-6789' })).whatsapp
+		).toBe('+5491123456789');
+		// Sin número no hay WhatsApp, aunque quede el código
+		expect(tiendaSchema.parse(valores()).whatsapp).toBeNull();
+		expect(tiendaSchema.parse(valores())).not.toHaveProperty('whatsapp_codigo');
+	});
+
+	it('exige el código de país y un número de largo válido', () => {
+		expect(errores(valores({ whatsapp_codigo: '', whatsapp: '71234567' }))).toHaveProperty(
+			'whatsapp_codigo'
+		);
+		expect(errores(valores({ whatsapp_codigo: '5910', whatsapp: '71234567' }))).toHaveProperty(
+			'whatsapp_codigo'
+		);
+		expect(errores(valores({ whatsapp: '+59171234567' }))).toEqual({
+			whatsapp: 'Escribí el número sin el código de país: va en el campo de al lado.'
+		});
+		expect(errores(valores({ whatsapp: '12' }))).toHaveProperty('whatsapp');
+		expect(errores(valores({ whatsapp: '1'.repeat(17) }))).toHaveProperty('whatsapp');
 	});
 
 	it('exige una URL http(s) en el mapa', () => {

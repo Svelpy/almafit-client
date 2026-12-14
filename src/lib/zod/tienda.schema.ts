@@ -119,7 +119,58 @@ const redesSchema = z
 	})
 	.transform((redes) => Object.fromEntries(redes.map(({ red, url }) => [red, url])));
 
-export const tiendaSchema = z.object({
+// WhatsApp en dos campos (código de país + número): se valida cada uno y se envía unido en formato
+// internacional (`+59171234567`), el único que `wa.me` acepta en todos los dispositivos
+const CODIGO_PAIS_REGEX = /^[1-9]\d{0,2}$/;
+const WHATSAPP_MIN = TIENDA_LIMITS.TELEFONO_MIN;
+const WHATSAPP_MAX = TIENDA_LIMITS.TELEFONO_MAX - 1; // sin contar el "+"
+
+const whatsappFields = {
+	// Se acepta que escriban el "+" en el código
+	whatsapp_codigo: z
+		.string()
+		.trim()
+		.transform((value) => value.replace(/^\+/, '')),
+	// Espacios, guiones y paréntesis se quitan: se pegan seguido al copiar un número
+	whatsapp: z
+		.string()
+		.trim()
+		.transform((value) => value.replace(/[\s\-().]/g, ''))
+};
+
+function validarWhatsapp(
+	{ whatsapp_codigo: codigo, whatsapp: numero }: { whatsapp_codigo: string; whatsapp: string },
+	ctx: z.RefinementCtx
+) {
+	if (numero === '') return;
+	if (!CODIGO_PAIS_REGEX.test(codigo)) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['whatsapp_codigo'],
+			message: 'Indicá el código de país (p. ej. 591).'
+		});
+	}
+	if (!/^\d+$/.test(numero)) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['whatsapp'],
+			message: numero.startsWith('+')
+				? 'Escribí el número sin el código de país: va en el campo de al lado.'
+				: 'El WhatsApp solo puede tener dígitos.'
+		});
+		return;
+	}
+	const total = codigo.length + numero.length;
+	if (total < WHATSAPP_MIN || total > WHATSAPP_MAX) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['whatsapp'],
+			message: `Con el código de país, el WhatsApp debe tener entre ${WHATSAPP_MIN} y ${WHATSAPP_MAX} dígitos.`
+		});
+	}
+}
+
+const tiendaObjectSchema = z.object({
 	nombre_tienda: z
 		.string()
 		.trim()
@@ -139,7 +190,7 @@ export const tiendaSchema = z.object({
 		})
 		.transform((value) => value.toLowerCase() || null),
 	telefono: optionalTelefono('El teléfono'),
-	whatsapp: optionalTelefono('El WhatsApp'),
+	...whatsappFields,
 	direccion: optionalText(TIENDA_LIMITS.DIRECCION_MAX, 'La dirección'),
 	map_url: optionalText(TIENDA_LIMITS.MAP_URL_MAX, 'El enlace del mapa').refine(
 		(value) => value === null || isHttpUrl(value),
@@ -149,5 +200,13 @@ export const tiendaSchema = z.object({
 	horario: horarioSchema,
 	redes_sociales: redesSchema
 });
+
+export const tiendaSchema = tiendaObjectSchema
+	.superRefine(validarWhatsapp)
+	// Sin número no hay WhatsApp (null), aunque quede el código de país
+	.transform(({ whatsapp_codigo, whatsapp, ...data }) => ({
+		...data,
+		whatsapp: whatsapp ? `+${whatsapp_codigo}${whatsapp}` : null
+	}));
 
 export type TiendaFormData = z.output<typeof tiendaSchema>;
