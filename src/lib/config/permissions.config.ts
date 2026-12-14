@@ -114,7 +114,7 @@ export const ROLE_PERMISSIONS: Record<Role, ModulePermissions> = {
 	// Todo salvo ventas: las consulta, pero no registra, edita, cobra, cancela ni anula
 	[Role.SUPERADMIN]: fullAccess({
 		[Module.VENTA]: SOLO_LECTURA,
-		[Module.NEGOCIO]: SOLO_LECTURA,
+		[Module.NEGOCIO]: [Action.READ, Action.UPDATE],
 		[Module.FINANZAS]: SOLO_LECTURA
 	}),
 	// Todo, incluido eliminar y anular ventas cobradas

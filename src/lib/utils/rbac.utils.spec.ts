@@ -33,7 +33,7 @@ const PANEL_ROUTES = [
 
 /** Rutas del panel que cada rol NO puede abrir */
 const DENIED_ROUTES: Record<Role, string[]> = {
-	[Role.SUPERADMIN]: ['/panel/mi-negocio'],
+	[Role.SUPERADMIN]: [],
 	[Role.OWNER]: [],
 	[Role.ADMIN]: [],
 	[Role.CAJERO]: [
@@ -92,12 +92,11 @@ describe('canAccessRoute', () => {
 		expect(canAccessRoute(Role.CAJERO, '/panel/finanzas')).toBe(false);
 	});
 
-	it('solo OWNER y ADMIN abren Mi negocio', () => {
-		expect(canAccessRoute(Role.OWNER, '/panel/mi-negocio')).toBe(true);
-		expect(canAccessRoute(Role.ADMIN, '/panel/mi-negocio')).toBe(true);
-		for (const role of [Role.SUPERADMIN, Role.CAJERO]) {
-			expect(canAccessRoute(role, '/panel/mi-negocio')).toBe(false);
+	it('solo SUPERADMIN, OWNER y ADMIN abren Mi negocio', () => {
+		for (const role of [Role.SUPERADMIN, Role.OWNER, Role.ADMIN]) {
+			expect(canAccessRoute(role, '/panel/mi-negocio')).toBe(true);
 		}
+		expect(canAccessRoute(Role.CAJERO, '/panel/mi-negocio')).toBe(false);
 	});
 
 	it.each(Object.values(Role))('%s abre su perfil', (role) => {
@@ -107,12 +106,6 @@ describe('canAccessRoute', () => {
 	it('SUPERADMIN abre la venta aunque no pueda crearla', () => {
 		expect(canAccessRoute(Role.SUPERADMIN, '/panel/ventas')).toBe(true);
 		expect(canAccessRoute(Role.SUPERADMIN, '/panel/ventas/historial')).toBe(true);
-	});
-
-	it('una ruta excluida deniega también sus subrutas', () => {
-		expect(canAccessRoute(Role.SUPERADMIN, '/panel/mi-negocio/[id]')).toBe(false);
-		expect(canAccessRoute(Role.SUPERADMIN, '/(staff)/panel/mi-negocio')).toBe(false);
-		expect(canAccessRoute(Role.SUPERADMIN, '/panel/mi-negocios')).toBe(true);
 	});
 
 	it('compara por segmentos, no por prefijo de texto', () => {
@@ -221,17 +214,18 @@ describe('can', () => {
 		}
 	);
 
-	it.each([Role.OWNER, Role.ADMIN])('%s lee y edita el negocio, pero no lo elimina', (role) => {
-		expect(can(role, Module.NEGOCIO, Action.READ)).toBe(true);
-		expect(can(role, Module.NEGOCIO, Action.UPDATE)).toBe(true);
-		expect(can(role, Module.NEGOCIO, Action.DELETE)).toBe(false);
-	});
-
-	it('SUPERADMIN y CAJERO solo leen el negocio', () => {
-		for (const role of [Role.SUPERADMIN, Role.CAJERO]) {
+	it.each([Role.SUPERADMIN, Role.OWNER, Role.ADMIN])(
+		'%s lee y edita el negocio, pero no lo elimina',
+		(role) => {
 			expect(can(role, Module.NEGOCIO, Action.READ)).toBe(true);
-			expect(can(role, Module.NEGOCIO, Action.UPDATE)).toBe(false);
+			expect(can(role, Module.NEGOCIO, Action.UPDATE)).toBe(true);
+			expect(can(role, Module.NEGOCIO, Action.DELETE)).toBe(false);
 		}
+	);
+
+	it('CAJERO solo lee el negocio', () => {
+		expect(can(Role.CAJERO, Module.NEGOCIO, Action.READ)).toBe(true);
+		expect(can(Role.CAJERO, Module.NEGOCIO, Action.UPDATE)).toBe(false);
 	});
 
 	it('deniega sin rol', () => {
@@ -292,13 +286,13 @@ describe('filterNavigation', () => {
 		expect(result[0].items.map((item) => item.id)).toEqual(['venta', 'historial-ventas']);
 	});
 
-	it('Mi negocio solo aparece para OWNER y ADMIN', () => {
+	it('Mi negocio solo aparece para SUPERADMIN, OWNER y ADMIN', () => {
 		const ids = (role: Role) =>
 			filterNavigation(sections, role).flatMap((section) => section.items.map((item) => item.id));
 		expect(ids(Role.OWNER)).toContain('mi-negocio');
 		expect(ids(Role.ADMIN)).toContain('mi-negocio');
 		expect(ids(Role.CAJERO)).not.toContain('mi-negocio');
-		expect(ids(Role.SUPERADMIN)).not.toContain('mi-negocio');
+		expect(ids(Role.SUPERADMIN)).toContain('mi-negocio');
 	});
 
 	it('sin rol no muestra nada', () => {
