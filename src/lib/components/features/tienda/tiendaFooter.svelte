@@ -2,7 +2,7 @@
 	// import { resolve } from '$app/paths';
 	import { LegalLinks } from '#lib/components/features/legal/index.ts';
 	import type { TiendaConfigPublica } from '#lib/interfaces/index.ts';
-	import { whatsappUrl } from '#lib/utils/index.ts';
+	import { horarioOrdenado, redSocialNombre, whatsappUrl } from '#lib/utils/index.ts';
 	import TiendaLogo from './tiendaLogo.svelte';
 
 	interface Props {
@@ -12,7 +12,7 @@
 	let { tienda }: Props = $props();
 
 	const whatsapp = $derived(whatsappUrl(tienda.whatsapp));
-	const horario = $derived(Object.entries(tienda.horario ?? {}));
+	const horario = $derived(horarioOrdenado(tienda.horario));
 	const redes = $derived(
 		Object.entries(tienda.redes_sociales ?? {}).filter(([, url]) => /^https?:\/\//.test(url))
 	);
@@ -94,9 +94,9 @@
 			<section aria-labelledby="footer-horario">
 				<h2 id="footer-horario" class="mb-4 font-semibold">Horario</h2>
 				<dl class="space-y-2">
-					{#each horario as [dia, horas] (dia)}
+					{#each horario as { dia, label, horas } (dia)}
 						<div class="flex justify-between gap-4 sm:max-w-56">
-							<dt>{dia}</dt>
+							<dt>{label}</dt>
 							<dd class="tabular-nums">{horas}</dd>
 						</div>
 					{/each}
@@ -110,7 +110,9 @@
 				<ul class="space-y-2">
 					{#each redes as [red, url] (red)}
 						<li>
-							<a href={url} target="_blank" rel="noopener me" class="hover:underline">{red}</a>
+							<a href={url} target="_blank" rel="noopener me" class="hover:underline"
+								>{redSocialNombre(red)}</a
+							>
 						</li>
 					{/each}
 				</ul>

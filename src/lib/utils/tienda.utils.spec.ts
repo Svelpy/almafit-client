@@ -9,6 +9,7 @@ import {
 	contarFiltros,
 	filtrosToQuery,
 	filtrosToSearchParams,
+	horarioOrdenado,
 	imagenOg,
 	imagenUrl,
 	mensajeMantenimiento,
@@ -17,6 +18,7 @@ import {
 	parseFiltros,
 	parseSlugId,
 	productoUrlCompartir,
+	redSocialNombre,
 	sincronizarCesta,
 	slugIdParam,
 	totalCesta,
@@ -237,6 +239,33 @@ describe('cesta', () => {
 		expect(actualizados[0]).toMatchObject({ precio: 15, agotado: true });
 		expect(actualizados[1]).toBe(original[1]);
 		expect(sincronizarCesta(actualizados, producto)).toBe(actualizados);
+	});
+});
+
+describe('footer', () => {
+	it('ordena el horario de lunes a domingo aunque la API lo mande desordenado', () => {
+		const horario = horarioOrdenado({
+			lunes: '09:00-18:00',
+			jueves: '09:00-18:00',
+			sábado: '10:00-14:00',
+			miércoles: '09:00-18:00',
+			feriados: 'Cerrado'
+		});
+		expect(horario.map((d) => d.label)).toEqual([
+			'Lunes',
+			'Miércoles',
+			'Jueves',
+			'Sábado',
+			'Feriados'
+		]);
+		expect(horario[3]).toEqual({ dia: 'sábado', label: 'Sábado', horas: '10:00-14:00' });
+		expect(horarioOrdenado(null)).toEqual([]);
+	});
+
+	it('muestra el nombre propio de cada red', () => {
+		expect(redSocialNombre('tiktok')).toBe('TikTok');
+		expect(redSocialNombre('youtube')).toBe('YouTube');
+		expect(redSocialNombre('threads')).toBe('Threads');
 	});
 });
 

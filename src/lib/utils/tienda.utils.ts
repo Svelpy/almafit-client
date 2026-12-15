@@ -8,6 +8,7 @@ import type {
 	TiendaRef,
 	TiendaSeccion
 } from '#lib/interfaces/index.ts';
+import { DIA_SEMANA_LABEL, DIAS_SEMANA, RED_SOCIAL_LABEL } from '#lib/constants/index.ts';
 import { formatCurrency } from './format';
 
 // ── URLs con slug ─────────────────────────────────────────────────────────────────────────────
@@ -340,6 +341,45 @@ export function compartirEnlaces(url: string, texto: string): CompartirEnlaces {
 		x: `https://x.com/intent/post?text=${t}&url=${u}`,
 		telegram: `https://t.me/share/url?url=${u}&text=${t}`
 	};
+}
+
+// ── Footer: horario y redes ───────────────────────────────────────────────────────────────────
+
+export interface HorarioDia {
+	dia: string;
+	label: string;
+	horas: string;
+}
+
+const mayusculaInicial = (texto: string) =>
+	texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
+
+/**
+ * Horario de la tienda de lunes a domingo. La API no garantiza el orden de las claves (un `jsonb`
+ * las reordena por largo), así que se ordena acá; un día desconocido va al final.
+ */
+export function horarioOrdenado(horario: Record<string, string> | null | undefined): HorarioDia[] {
+	const entradas = Object.entries(horario ?? {});
+	const orden = (dia: string) => {
+		const i = (DIAS_SEMANA as readonly string[]).indexOf(dia.toLowerCase());
+		return i === -1 ? DIAS_SEMANA.length : i;
+	};
+	return entradas
+		.sort(([a], [b]) => orden(a) - orden(b))
+		.map(([dia, horas]) => ({
+			dia,
+			label:
+				DIA_SEMANA_LABEL[dia.toLowerCase() as keyof typeof DIA_SEMANA_LABEL] ??
+				mayusculaInicial(dia),
+			horas
+		}));
+}
+
+/** Nombre visible de una red social (`tiktok` → TikTok; una red no sugerida, con mayúscula inicial) */
+export function redSocialNombre(red: string): string {
+	return (
+		RED_SOCIAL_LABEL[red.toLowerCase() as keyof typeof RED_SOCIAL_LABEL] ?? mayusculaInicial(red)
+	);
 }
 
 // ── WhatsApp ──────────────────────────────────────────────────────────────────────────────────

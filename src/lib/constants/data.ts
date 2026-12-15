@@ -192,6 +192,17 @@ export const REDES_SOCIALES_SUGERIDAS = [
 	'pinterest'
 ] as const;
 
+/** Nombre con que se muestra cada red sugerida (las demás se muestran con mayúscula inicial) */
+export const RED_SOCIAL_LABEL: Record<(typeof REDES_SOCIALES_SUGERIDAS)[number], string> = {
+	instagram: 'Instagram',
+	facebook: 'Facebook',
+	tiktok: 'TikTok',
+	youtube: 'YouTube',
+	x: 'X',
+	linkedin: 'LinkedIn',
+	pinterest: 'Pinterest'
+};
+
 /**
  * Qué originó un movimiento del kardex (`TipoMovimiento` del backend). AJUSTE = un documento de
  * ajuste de inventario (incluida la carga inicial); VENTA = al cobrar una venta; ANULACION = al

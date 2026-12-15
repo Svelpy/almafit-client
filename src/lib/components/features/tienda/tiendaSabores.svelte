@@ -49,11 +49,11 @@
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- misma ruta, solo cambia la query -->
 {#if sabores.length > 0 || tamanos.length > 1}
-	<!-- noscroll: al elegir, la página no vuelve arriba; el listado cambia justo debajo -->
+	<!-- reset="false": al elegir, la página no vuelve arriba; el listado cambia justo debajo -->
 	<section
 		aria-labelledby="sabores-titulo"
 		class="border-y border-light-oro/40 py-8 md:py-10 dark:border-dark-oro/30"
-		data-sveltekit-noscroll
+		data-sveltekit-reset="false"
 	>
 		<h2
 			id="sabores-titulo"
