@@ -53,6 +53,8 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
 	[ErrorCode.REFRESH_FAILED]: 'Tu sesión expiró. Iniciá sesión nuevamente.',
 	[ErrorCode.RESOURCE_NOT_FOUND]: 'El recurso solicitado no existe.',
 	[ErrorCode.CONFLICT]: 'El registro ya existe o entra en conflicto con otro.',
+	[ErrorCode.INVALID_IMAGE]:
+		'La imagen no cumple los requisitos: sin SVG, hasta 5 MB y 25 megapíxeles.',
 	[ErrorCode.NETWORK_ERROR]: 'Problema de conexión. Revisá tu internet.',
 	[ErrorCode.TIMEOUT]: 'El servidor tardó demasiado en responder. Probá de nuevo.',
 	[ErrorCode.UNKNOWN_ERROR]: 'Ocurrió un error inesperado. Probá de nuevo más tarde.'

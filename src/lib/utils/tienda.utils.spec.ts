@@ -12,11 +12,13 @@ import {
 	horarioOrdenado,
 	imagenOg,
 	imagenUrl,
+	mensajeConsultaTalla,
 	mensajeMantenimiento,
 	mensajePedido,
 	paginaParam,
 	parseFiltros,
 	parseSlugId,
+	politicaEnvios,
 	productoUrlCompartir,
 	redSocialNombre,
 	sincronizarCesta,
@@ -242,6 +244,19 @@ describe('cesta', () => {
 	});
 });
 
+describe('politicaEnvios', () => {
+	it('usa la ciudad de la tienda', () => {
+		const { envios } = politicaEnvios(' Santa Cruz ');
+		expect(envios).toContain('Dentro de Santa Cruz va con una app de delivery');
+		expect(envios).toContain('cadena de frío');
+	});
+
+	it('sin ciudad configurada sigue siendo legible', () => {
+		const { envios } = politicaEnvios(null);
+		expect(envios).toContain('Dentro de nuestra ciudad va');
+	});
+});
+
 describe('footer', () => {
 	it('ordena el horario de lunes a domingo aunque la API lo mande desordenado', () => {
 		const horario = horarioOrdenado({
@@ -291,6 +306,52 @@ describe('WhatsApp', () => {
 		expect(mensaje).toContain('Nombre: Ana');
 		expect(mensaje).not.toContain('Agotado');
 		expect(mensaje).not.toContain('Nota:');
+	});
+
+	it('mensajePedido termina con el enlace de caja solo en su línea', () => {
+		const SKU_A = '11111111-1111-4111-8111-111111111111';
+		const SKU_B = '33333333-3333-4333-8333-333333333333';
+		const mensaje = mensajePedido(
+			[
+				item({ sku_id: SKU_A, cantidad: 2 }),
+				item({ sku_id: SKU_B, cantidad: 1 }),
+				item({ sku_id: 'agotado', agotado: true })
+			],
+			{
+				tienda: 'Tienda Moda',
+				origin: 'https://tienda.test',
+				cajaUrl: 'https://almafit.svelpy.com'
+			}
+		);
+		const enlace = `https://almafit.svelpy.com/panel/ventas?items=${SKU_A}:2,${SKU_B}:1`;
+		expect(mensaje.endsWith(`\n\nPedido para caja 👇\n${enlace}`)).toBe(true);
+		// Después del total
+		expect(mensaje.indexOf('*Total:')).toBeLessThan(mensaje.indexOf('Pedido para caja'));
+		// Sobrevive a la codificación del enlace wa.me
+		const url = whatsappUrl('+591 712-34567', mensaje);
+		expect(decodeURIComponent(url?.split('?text=')[1] ?? '')).toBe(mensaje);
+	});
+
+	it('mensajePedido sin cajaUrl no agrega el enlace de caja', () => {
+		expect(
+			mensajePedido([item()], { tienda: 'Tienda Moda', origin: 'https://tienda.test' })
+		).not.toContain('Pedido para caja');
+	});
+
+	it('mensajeConsultaTalla incluye producto, enlace y solo la variante elegida', () => {
+		const base = {
+			tienda: 'Tienda Moda',
+			producto: 'Kéfir de leche',
+			url: 'https://tienda.test/v'
+		};
+		const completo = mensajeConsultaTalla({ ...base, color: 'Frutilla', talla: '1 L' });
+		expect(completo).toContain('¡Hola, Tienda Moda!');
+		expect(completo).toContain(
+			'*Kéfir de leche*\nSabor: Frutilla · Tamaño: 1 L\nhttps://tienda.test/v'
+		);
+
+		expect(mensajeConsultaTalla({ ...base, color: 'Frutilla' })).not.toContain('Tamaño:');
+		expect(mensajeConsultaTalla(base)).toContain('*Kéfir de leche*\nhttps://tienda.test/v');
 	});
 
 	it('mensajeMantenimiento va en voz del cliente y pide reactivar la tienda', () => {

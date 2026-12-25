@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { TiendaProducto } from '#lib/interfaces/index.ts';
-	import { imagenSrcset, imagenUrl, slugIdParam } from '#lib/utils/index.ts';
+	import { slugIdParam } from '#lib/utils/index.ts';
+	import TiendaFoto from './tiendaFoto.svelte';
 	import TiendaPrecio from './tiendaPrecio.svelte';
 
 	interface Props {
@@ -29,14 +30,15 @@
 			class="relative aspect-3/4 overflow-hidden rounded-t-full bg-light-one_d dark:bg-dark-one_d"
 		>
 			{#if producto.portada_url}
-				<img
-					src={imagenUrl(producto.portada_url, 700)}
-					srcset={imagenSrcset(producto.portada_url)}
+				<!-- Recorte 3:4 en Cloudinary (g_auto centra el producto): baja solo lo que se ve -->
+				<TiendaFoto
+					url={producto.portada_url}
+					preset="miniatura"
+					anchos={[300, 400, 600, 800]}
 					sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw"
 					alt={producto.nombre}
-					loading={prioridad ? 'eager' : 'lazy'}
-					fetchpriority={prioridad ? 'high' : 'auto'}
-					decoding="async"
+					{prioridad}
+					placeholder={!prioridad}
 					class={[
 						'h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none',
 						producto.agotado && 'opacity-60'

@@ -10,6 +10,8 @@ import type {
 } from '#lib/interfaces/index.ts';
 import { DIA_SEMANA_LABEL, DIAS_SEMANA, RED_SOCIAL_LABEL } from '#lib/constants/index.ts';
 import { formatCurrency } from './format';
+import { cloudinaryTransform } from './cloudinary';
+import { pedidoCajaUrl } from './pedidoCaja.utils';
 
 // ── URLs con slug ─────────────────────────────────────────────────────────────────────────────
 // Producto: /{slug}-p{id} · Categoría: /{slug}-l{id} · Sección: /{slug}
@@ -181,17 +183,6 @@ export function imagenUrl(url: string | null | undefined, width: number): string
 	return cloudinaryTransform(url, `f_auto,q_auto,c_limit,w_${width}`) ?? url;
 }
 
-/** Inserta una transformación en una URL de Cloudinary; null si no es de Cloudinary o ya trae una */
-function cloudinaryTransform(url: string, transform: string): string | null {
-	const marker = '/image/upload/';
-	const index = url.indexOf(marker);
-	if (index === -1 || !url.includes('res.cloudinary.com')) return null;
-	const rest = url.slice(index + marker.length);
-	// Ya transformada (p. ej. "w_400,c_fill/..."): no se toca
-	if (/^[a-z]{1,3}_[^/]*\//.test(rest)) return null;
-	return `${url.slice(0, index + marker.length)}${transform}/${rest}`;
-}
-
 export interface ImagenOg {
 	url: string;
 	width?: number;
@@ -343,6 +334,37 @@ export function compartirEnlaces(url: string, texto: string): CompartirEnlaces {
 	};
 }
 
+// ── Envíos y devoluciones ────────────────────────────────────────────────────────────────────
+
+/** Horas desde la entrega para avisar de un producto dañado, vencido o equivocado */
+export const RECLAMO_HORAS = 24;
+
+export interface PoliticaEnvios {
+	envios: string;
+	cambios: string;
+}
+
+/**
+ * Resumen de envíos y devoluciones para la ficha de producto. La API no guarda la política: las
+ * condiciones completas están en los términos (secciones 4 y 5); al cambiar una, revisar ambas. El
+ * plazo sale de la constante de arriba y la ciudad, de la configuración de la tienda.
+ */
+export function politicaEnvios(ciudad?: string | null): PoliticaEnvios {
+	const origen = ciudad?.trim();
+	return {
+		envios: [
+			'Preparamos tu pedido una vez confirmado el pago.',
+			`Dentro de ${origen || 'nuestra ciudad'} va con una app de delivery y la tarifa depende de tu zona.`,
+			'A otros destinos lo coordinamos por WhatsApp, solo si el kéfir puede llegar sin cortar la cadena de frío.',
+			'Guardalo en la heladera apenas lo recibas.'
+		].join(' '),
+		cambios: [
+			'Por ser un alimento fresco y refrigerado, una vez entregado no hacemos cambios de sabor o tamaño ni devolvemos dinero.',
+			`Si llega dañado, vencido o no es lo que pediste, avisanos dentro de las ${RECLAMO_HORAS} horas con una foto y lo reponemos sin costo.`
+		].join(' ')
+	};
+}
+
 // ── Footer: horario y redes ───────────────────────────────────────────────────────────────────
 
 export interface HorarioDia {
@@ -405,12 +427,42 @@ export function mensajeMantenimiento(tienda: string): string {
 	].join('\n\n');
 }
 
+export interface ConsultaTallaOptions {
+	tienda: string;
+	producto: string;
+	/** Enlace a la ficha, con el sabor que se está viendo */
+	url: string;
+	color?: string;
+	/** Tamaño ya elegido, si lo hay */
+	talla?: string;
+}
+
+/** Mensaje para pedir ayuda para elegir sabor o tamaño desde la ficha */
+export function mensajeConsultaTalla(options: ConsultaTallaOptions): string {
+	const variante = [
+		options.color && `Sabor: ${options.color}`,
+		options.talla && `Tamaño: ${options.talla}`
+	]
+		.filter(Boolean)
+		.join(' · ');
+	return [
+		`¡Hola, ${options.tienda}! Tengo una consulta sobre este kéfir:`,
+		[`*${options.producto}*`, variante, options.url].filter(Boolean).join('\n'),
+		'¿Me ayudan a elegir sabor y tamaño?'
+	].join('\n\n');
+}
+
 export interface PedidoWhatsappOptions {
 	tienda: string;
 	/** Origen del sitio para armar los enlaces a cada producto (p. ej. https://mitienda.com) */
 	origin: string;
 	nombre?: string;
 	nota?: string;
+	/**
+	 * URL del sitio donde vive el panel (p. ej. https://almafit.svelpy.com). Con ella el mensaje termina con
+	 * el enlace que abre la caja con el pedido cargado
+	 */
+	cajaUrl?: string;
 }
 
 /** Mensaje del pedido para enviar por WhatsApp; las líneas agotadas se omiten */
@@ -438,5 +490,10 @@ export function mensajePedido(items: CestaItem[], options: PedidoWhatsappOptions
 	if (nombre) partes.push(`Nombre: ${nombre}`);
 	if (nota) partes.push(`Nota: ${nota}`);
 	partes.push('Quedo atento(a) a la confirmación de disponibilidad y precio. ¡Gracias!');
+	if (options.cajaUrl && disponibles.length > 0) {
+		// El enlace va solo en su línea, sin texto pegado, para que WhatsApp lo muestre como enlace
+		const items = disponibles.map((item) => ({ sku_id: item.sku_id, cantidad: item.cantidad }));
+		partes.push(`Pedido para caja 👇\n${pedidoCajaUrl(options.cajaUrl, items)}`);
+	}
 	return partes.join('\n\n');
 }

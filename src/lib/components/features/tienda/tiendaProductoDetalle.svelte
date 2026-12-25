@@ -2,23 +2,30 @@
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale, slide } from 'svelte/transition';
 	import { replaceState } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { TiendaProductoColor, TiendaProductoDetalle } from '#lib/interfaces/index.ts';
+	import { WhatsappIcon } from '#lib/icons/outline/index.ts';
+	import type {
+		TiendaConfigPublica,
+		TiendaProductoColor,
+		TiendaProductoDetalle
+	} from '#lib/interfaces/index.ts';
 	import { cestaStore } from '#lib/stores/index.ts';
 	import {
 		duracion,
 		formatCurrency,
-		imagenSrcset,
-		imagenUrl,
-		productoUrlCompartir
+		mensajeConsultaTalla,
+		politicaEnvios,
+		productoUrlCompartir,
+		whatsappUrl
 	} from '#lib/utils/index.ts';
 	import TiendaCompartir from './tiendaCompartir.svelte';
+	import TiendaFoto from './tiendaFoto.svelte';
 	import TiendaPrecio from './tiendaPrecio.svelte';
 
 	interface Props {
 		producto: TiendaProductoDetalle;
-		/** Nombre de la tienda (texto al compartir) */
-		tienda: string;
+		tienda: TiendaConfigPublica;
 		migas?: { label: string; href: string }[];
 	}
 
@@ -74,8 +81,22 @@
 				? formatCurrency(precios.precio_desde)
 				: `desde ${formatCurrency(precios.precio_desde)}`;
 		const variante = color && producto.colores.length > 1 ? ` (${color.color.nombre})` : '';
-		return `${producto.nombre}${variante} · ${precio} en ${tienda}`;
+		return `${producto.nombre}${variante} · ${precio} en ${tienda.nombre_tienda}`;
 	});
+
+	// Consulta: el mensaje lleva el producto, el sabor y el tamaño que se están viendo
+	const consultaTalla = $derived(
+		whatsappUrl(
+			tienda.whatsapp,
+			mensajeConsultaTalla({
+				tienda: tienda.nombre_tienda,
+				producto: producto.nombre,
+				url: compartirUrl,
+				color: color?.color.nombre,
+				talla: sku?.talla.etiqueta
+			})
+		)
+	);
 
 	// Precios y stock de la cesta al día con la ficha
 	$effect(() => {
@@ -127,18 +148,31 @@
 		easing: cubicOut
 	});
 
+	interface Detalle {
+		titulo: string;
+		texto: string;
+		/** Enlace a las condiciones completas en los términos */
+		terminos?: boolean;
+	}
+
+	const politica = $derived(politicaEnvios(tienda.ciudad));
 	const detalles = $derived(
 		[
 			{ titulo: 'Descripción', texto: producto.descripcion },
 			{ titulo: 'Ingredientes', texto: producto.composicion },
-			{ titulo: 'Conservación', texto: producto.cuidados }
-		].filter((d): d is { titulo: string; texto: string } => Boolean(d.texto?.trim()))
+			{ titulo: 'Conservación', texto: producto.cuidados },
+			{
+				titulo: 'Envíos y devoluciones',
+				texto: `${politica.envios}\n\n${politica.cambios}`,
+				terminos: true
+			}
+		].filter((d): d is Detalle => Boolean(d.texto?.trim()))
 	);
 	// Acordeón: uno abierto a la vez, el primero por defecto
 	let detalleAbierto = $derived<string | null>(detalles[0]?.titulo ?? null);
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- las migas llegan ya resueltas -->
+<!-- eslint-disable svelte/no-navigation-without-resolve -- las migas llegan ya resueltas; wa.me es externo -->
 <article class="grid gap-8 lg:grid-cols-12 lg:gap-12">
 	<!-- Galería: carrusel con scroll-snap en móvil, imágenes apiladas en escritorio -->
 	<div class="-mx-4 md:mx-0 lg:col-span-7">
@@ -152,15 +186,16 @@
 				>
 					{#each imagenes as imagen, index (`${index}-${imagen.url}`)}
 						<li class="w-full shrink-0 snap-center">
-							<img
-								src={imagenUrl(imagen.url, 1000)}
-								srcset={imagenSrcset(imagen.url)}
+							<!-- La primera es la imagen principal (LCP): sin diferir y con prioridad alta -->
+							<TiendaFoto
+								url={imagen.url}
+								preset="detalle"
+								anchos={[600, 900, 1200, 1600]}
 								sizes="(min-width: 1024px) 55vw, 100vw"
 								alt="{producto.nombre}, sabor {color?.color.nombre} ({index +
 									1} de {imagenes.length})"
-								loading={index === 0 ? 'eager' : 'lazy'}
-								fetchpriority={index === 0 ? 'high' : 'auto'}
-								decoding="async"
+								prioridad={index === 0}
+								placeholder={index > 0}
 								class="aspect-3/4 w-full bg-light-one_d object-cover dark:bg-dark-one_d"
 							/>
 						</li>
@@ -289,14 +324,47 @@
 									class="peer sr-only"
 								/>
 								<span
-									class="flex h-10 min-w-20 items-center justify-center rounded-full border border-light-two/20 px-4 tabular-nums transition-colors peer-checked:border-light-three peer-checked:bg-light-three peer-checked:text-light-one peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light-accent peer-disabled:text-light-two_d peer-disabled:line-through dark:border-dark-two/30 dark:peer-checked:border-dark-three dark:peer-checked:bg-dark-three dark:peer-checked:text-dark-one dark:peer-disabled:text-dark-two_d"
+									class="relative flex h-10 min-w-20 items-center justify-center overflow-hidden rounded-full border border-light-two/20 px-4 tabular-nums transition-colors peer-checked:border-light-three peer-checked:bg-light-three peer-checked:text-light-one peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light-accent peer-disabled:text-light-two_d dark:border-dark-two/30 dark:peer-checked:border-dark-three dark:peer-checked:bg-dark-three dark:peer-checked:text-dark-one dark:peer-disabled:text-dark-two_d"
 								>
 									{opcion.talla.etiqueta}
+									{#if !opcion.disponible}
+										<!-- Agotado: diagonal de esquina a esquina, visible a cualquier ancho del botón -->
+										<svg
+											class="pointer-events-none absolute inset-0 size-full"
+											viewBox="0 0 100 100"
+											preserveAspectRatio="none"
+											aria-hidden="true"
+										>
+											<line
+												x1="0"
+												y1="100"
+												x2="100"
+												y2="0"
+												stroke="currentColor"
+												stroke-width="1.5"
+												vector-effect="non-scaling-stroke"
+											/>
+										</svg>
+									{/if}
 								</span>
 								{#if !opcion.disponible}<span class="sr-only">(agotado)</span>{/if}
 							</label>
 						{/each}
 					</div>
+					{#if consultaTalla}
+						<p class="mt-4 flex items-start gap-2 tracking-normal normal-case">
+							<WhatsappIcon class="mt-px size-4 shrink-0" />
+							<span>
+								<span class="text-light-two_d dark:text-dark-two_d">¿No sabés cuál elegir?</span>
+								<a
+									href={consultaTalla}
+									target="_blank"
+									rel="noopener"
+									class="underline underline-offset-4">Consultanos por WhatsApp</a
+								>
+							</span>
+						</p>
+					{/if}
 				</fieldset>
 			{/if}
 
@@ -350,6 +418,15 @@
 									>
 										{detalle.texto}
 									</p>
+									{#if detalle.terminos}
+										<p class="pb-5 tracking-normal normal-case">
+											Más detalles en
+											<a
+												href="{resolve('/(tienda)/(legal)/terminos')}#envios"
+												class="underline underline-offset-4">Términos y condiciones</a
+											>.
+										</p>
+									{/if}
 								</div>
 							{/if}
 						</section>

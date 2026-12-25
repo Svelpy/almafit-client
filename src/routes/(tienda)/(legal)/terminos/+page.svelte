@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { LegalArticle, LegalContacto } from '#lib/components/features/legal/index.ts';
 	import { TiendaSeo } from '#lib/components/features/tienda/index.ts';
+	import { RECLAMO_HORAS } from '#lib/utils/index.ts';
 
 	let { data } = $props();
 
 	const tienda = $derived(data.tienda);
 	const nombre = $derived(tienda.nombre_tienda);
+	const ciudad = $derived(tienda.ciudad?.trim());
 </script>
 
 <TiendaSeo
@@ -14,7 +16,7 @@
 	description="Condiciones de uso del sitio web de {nombre} y de los pedidos enviados por WhatsApp."
 />
 
-<LegalArticle title="Términos y condiciones" updatedAt="Noviembre de 2026">
+<LegalArticle title="Términos y condiciones" updatedAt="Diciembre de 2026">
 	<p>
 		Estos términos regulan el uso del sitio web de <strong>{nombre}</strong> (en adelante, "la Tienda")
 		y de los pedidos que se envían desde él. Al navegar por el catálogo o enviar un pedido, usted acepta
@@ -74,20 +76,48 @@
 		</li>
 	</ul>
 
-	<h2>4. Pagos y entregas</h2>
-	<p>
-		Los medios de pago, costos de envío, plazos y lugar de entrega se acuerdan directamente con la
-		Tienda por WhatsApp. Este sitio no procesa pagos ni guarda datos de tarjetas.
-	</p>
+	<!-- scroll-mt: el header fijo no debe tapar el título al llegar desde la ficha (#envios) -->
+	<h2 id="envios" class="scroll-mt-32">4. Pagos y envíos</h2>
+	<ul>
+		<li>
+			<strong>Pago:</strong> el pedido se paga por adelantado y se despacha cuando la Tienda confirma
+			el pago. Los medios disponibles se informan por WhatsApp. Este sitio no procesa pagos ni guarda
+			datos de tarjetas.
+		</li>
+		<li>
+			<strong>Envíos dentro de {ciudad || 'la ciudad de la Tienda'}:</strong> se realizan con apps de
+			delivery. La tarifa depende de la zona y se le comunica antes de despachar.
+		</li>
+		<li>
+			<strong>Envíos a otros destinos:</strong> se coordinan con la Tienda y solo se despachan si el producto
+			puede llegar sin cortar la cadena de frío. El cliente cubre el costo del transporte.
+		</li>
+		<li>
+			<strong>Plazos:</strong> dependen del destino. La Tienda le indicará el tiempo estimado al confirmar
+			el pedido.
+		</li>
+	</ul>
 
 	<h2>5. Cambios y devoluciones</h2>
-	<p>
-		Por tratarse de alimentos frescos que necesitan refrigeración, revise su pedido al recibirlo. Si
-		un producto llega dañado, vencido o no corresponde a lo que pidió, comuníquese con la Tienda lo
-		antes posible por los medios de contacto indicados arriba. Las demás condiciones de cambio o
-		devolución son las que la Tienda le indique al confirmar el pedido. Una vez entregado, mantenga
-		el producto refrigerado según las indicaciones de conservación de su ficha.
-	</p>
+	<ul>
+		<li>
+			<strong>Alimento fresco:</strong> por tratarse de productos que necesitan refrigeración, una vez
+			entregados no se aceptan cambios de sabor, tamaño o preferencia.
+		</li>
+		<li>
+			<strong>Revisión:</strong> revise su pedido al recibirlo y manténgalo refrigerado según las indicaciones
+			de conservación de su ficha.
+		</li>
+		<li>
+			<strong>Fallas o errores:</strong> si un producto llega dañado, vencido o no corresponde a lo
+			que pidió, avise con una foto dentro de las {RECLAMO_HORAS} horas siguientes a la entrega. La Tienda
+			asume la reposición y su envío; si no hay reemplazo disponible, acordará con usted una solución.
+		</li>
+		<li>
+			<strong>Reembolsos:</strong> no se devuelve dinero por cambios de sabor, tamaño o preferencia. Esto
+			no limita los derechos que la ley reconoce al consumidor.
+		</li>
+	</ul>
 
 	<h2>6. Uso del sitio y contenido</h2>
 	<p>

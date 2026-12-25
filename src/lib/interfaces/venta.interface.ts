@@ -184,6 +184,8 @@ export interface SkuInventario {
 }
 
 export interface ListInventarioParams extends PaginationParams {
+	/** SKUs puntuales por id (`ids=a&ids=b`), p. ej. los de un pedido de WhatsApp */
+	ids?: string[];
 	/** Coincidencia exacta (p. ej. desde un escáner); máx. 50 caracteres */
 	codigo_barras?: string;
 	/** Coincidencias parciales en el nombre del producto; máx. 200 caracteres */
@@ -226,9 +228,11 @@ export interface PagoLinea {
 	/** Id local, solo para identificar la fila */
 	id: string;
 	metodo: MetodoPago | null;
-	/** Con un solo pago se ignora: ese pago cubre el total */
+	/** Lo que paga con este método; en efectivo, lo que entrega (lo que pase del total es cambio) */
 	monto: string;
 	referencia: string;
+	/** Aún no lo escribió el cajero: el primero así se lleva lo que falte para el total */
+	auto?: boolean;
 }
 
 /** Datos del cobro en la caja, tal como los escribe el usuario */

@@ -8,13 +8,14 @@
 	import { cestaItems, cestaStore, cestaTotal } from '#lib/stores/index.ts';
 	import {
 		CESTA_MAX_CANTIDAD,
+		PEDIDO_CAJA_SITE_URL,
 		duracion,
 		formatCurrency,
-		imagenUrl,
 		mensajePedido,
 		slugIdParam,
 		whatsappUrl
 	} from '#lib/utils/index.ts';
+	import TiendaFoto from './tiendaFoto.svelte';
 
 	interface Props {
 		tienda: TiendaConfigPublica;
@@ -35,6 +36,9 @@
 			mensajePedido($cestaItems, {
 				tienda: tienda.nombre_tienda,
 				origin: page.url.origin,
+				// La caja vive siempre en el panel de producción (almafit.svelpy.com), no en el dominio de
+				// la tienda ni en el del navegador
+				cajaUrl: PEDIDO_CAJA_SITE_URL,
 				nombre,
 				nota
 			})
@@ -79,10 +83,12 @@
 						aria-hidden="true"
 					>
 						{#if item.imagen}
-							<img
-								src={imagenUrl(item.imagen, 200)}
+							<TiendaFoto
+								url={item.imagen}
+								preset="miniatura"
+								anchos={[100, 200, 300]}
+								sizes="(min-width: 640px) 96px, 80px"
 								alt=""
-								loading="lazy"
 								class="aspect-3/4 w-full rounded-t-full bg-light-one_d object-cover dark:bg-dark-one_d"
 							/>
 						{:else}
