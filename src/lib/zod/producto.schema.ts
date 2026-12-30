@@ -150,6 +150,7 @@ export const productoDatosSchema = z.object({
 	cuidados: optionalText(PRODUCTO_LIMITS.CUIDADOS_MAX, 'La conservación'),
 	composicion: optionalText(PRODUCTO_LIMITS.COMPOSICION_MAX, 'La lista de ingredientes'),
 	is_visible: z.boolean(),
+	bajo_pedido: z.boolean(),
 	categoria_ids: z.array(z.string().refine(isUuid, { message: 'Categoría no válida.' }))
 });
 

@@ -156,7 +156,9 @@
 		</div>
 	</div>
 
-	{#if linea.stock !== null && !errores.cantidad && linea.cantidad >= linea.stock}
+	{#if linea.bajo_pedido}
+		<p class="mt-1 text-xs text-light-two_d dark:text-dark-two_d">Bajo pedido</p>
+	{:else if linea.stock !== null && !errores.cantidad && linea.cantidad >= linea.stock}
 		<p class="mt-1 text-xs text-light-two_d dark:text-dark-two_d">
 			Llegaste al stock disponible ({linea.stock}).
 		</p>

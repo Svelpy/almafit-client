@@ -37,6 +37,7 @@ const valid = (overrides: Record<string, unknown> = {}): ProductoInput =>
 		cuidados: '',
 		composicion: '100 % algodón',
 		is_visible: false,
+		bajo_pedido: true,
 		categoria_ids: [UUID(4)],
 		colores: [color()],
 		...overrides

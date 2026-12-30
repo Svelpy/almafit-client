@@ -1,5 +1,5 @@
 import type { CajaAviso, CarritoLinea, SkuInventario } from '#lib/interfaces/index.ts';
-import { lineaDesdeSku } from './venta.utils';
+import { lineaDesdeSku, stockDisponible } from './venta.utils';
 
 /**
  * Pedido para caja: la tienda agrega al mensaje de WhatsApp un enlace
@@ -92,7 +92,8 @@ function nombreSku(sku: SkuInventario): string {
 
 /**
  * Suma el pedido al carrito como si cada SKU se hubiera buscado y agregado a mano: si ya está en el
- * carrito suma a su línea (con el stock y precio de hoy) y nunca supera el stock disponible.
+ * carrito suma a su línea (con el stock y precio de hoy) y nunca supera el stock disponible, salvo
+ * en un producto bajo pedido.
  */
 export function cargarPedido(
 	lineas: readonly CarritoLinea[],
@@ -112,7 +113,8 @@ export function cargarPedido(
 			faltantes++;
 			continue;
 		}
-		const stock = Math.max(0, sku.stock.cantidad);
+		const disponible = stockDisponible(sku);
+		const stock = disponible === null ? Infinity : Math.max(0, disponible);
 		const existente = result.find((linea) => linea.sku_id === sku.id);
 		const previa = existente?.cantidad ?? 0;
 		if (stock <= previa) {
@@ -127,7 +129,13 @@ export function cargarPedido(
 		result = existente
 			? result.map((linea) =>
 					linea.sku_id === sku.id
-						? { ...linea, cantidad, stock, precio_actual: sku.precio_vigente }
+						? {
+								...linea,
+								cantidad,
+								stock: disponible,
+								bajo_pedido: sku.bajo_pedido,
+								precio_actual: sku.precio_vigente
+							}
 						: linea
 				)
 			: [...result, lineaDesdeSku(sku, cantidad)];

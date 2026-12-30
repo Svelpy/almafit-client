@@ -11,7 +11,9 @@
 	import { PhoneIcon, PhotoIcon, WhatsappIcon } from '#lib/icons/outline/index.ts';
 	import type { VentaDetalle } from '#lib/interfaces/index.ts';
 	import {
+		entregaVencida,
 		formatCurrency,
+		formatDate,
 		formatDateTime,
 		formatValue,
 		normalizarTelefonoWhatsapp
@@ -31,6 +33,10 @@
 	const unidades = $derived(venta.items.reduce((sum, item) => sum + item.cantidad, 0));
 	const whatsapp = $derived(normalizarTelefonoWhatsapp(venta.cliente_telefono));
 	const cancelada = $derived(venta.estado === VENTA_ESTADO.CANCELADA);
+	// En una venta ya cobrada o cancelada, que la fecha haya pasado es lo normal
+	const entregaAtrasada = $derived(
+		venta.estado === VENTA_ESTADO.PENDIENTE && entregaVencida(venta.fecha_entrega)
+	);
 	// Al anular una venta cobrada, total_pagado es lo que se devolvió
 	const anulada = $derived(cancelada && !!venta.confirmada_at);
 
@@ -64,7 +70,7 @@
 							{item.producto_nombre}
 						</p>
 						<p class="text-sm text-light-two_d dark:text-dark-two_d">
-							{item.color_nombre}, {item.talla_etiqueta}
+							{item.color_nombre}, {item.talla_etiqueta}{item.bajo_pedido ? ' · Bajo pedido' : ''}
 						</p>
 						<p class="mt-1 text-xs text-light-two_d tabular-nums dark:text-dark-two_d">
 							{item.cantidad} × {formatCurrency(item.precio_unitario)}
@@ -103,7 +109,7 @@
 								<p class="text-xs wrap-break-word text-light-two_d dark:text-dark-two_d">
 									{item.color_nombre}, {item.talla_etiqueta}{item.codigo_barras
 										? ` · ${item.codigo_barras}`
-										: ''}
+										: ''}{item.bajo_pedido ? ' · Bajo pedido' : ''}
 								</p>
 							</TableCell>
 							<TableCell class="px-4 py-3 text-right tabular-nums">{item.cantidad}</TableCell>
@@ -189,6 +195,21 @@
 								>
 									<WhatsappIcon class="size-5" />
 								</a>
+							{/if}
+						</dd>
+					</div>
+				{/if}
+				{#if venta.fecha_entrega}
+					<div class="flex justify-between gap-3">
+						<dt class={dtClass}>Entrega</dt>
+						<dd class={ddClass}>
+							{formatDate(venta.fecha_entrega)}
+							{#if entregaAtrasada}
+								<span
+									class="block text-xs text-[color-mix(in_oklab,var(--color-light-warning)_60%,black)] dark:text-dark-warning"
+								>
+									La fecha ya pasó
+								</span>
 							{/if}
 						</dd>
 					</div>

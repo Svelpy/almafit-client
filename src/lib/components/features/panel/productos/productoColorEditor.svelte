@@ -24,6 +24,8 @@
 
 	interface Props {
 		productoId: string;
+		/** El producto se prepara a pedido: los tamaños no piden cantidad en stock */
+		bajoPedido: boolean;
 		/** Color a editar; null = añadir uno nuevo al producto */
 		color: ProductoColor | null;
 		/** Catálogo de colores y tallas */
@@ -39,6 +41,7 @@
 
 	let {
 		productoId,
+		bajoPedido,
 		color,
 		colores,
 		tallas,
@@ -105,7 +108,7 @@
 			return;
 		}
 
-		const result = validateSchemaDeep(productoColorSchema, toProductoColorInput(form));
+		const result = validateSchemaDeep(productoColorSchema, toProductoColorInput(form, bajoPedido));
 		if (!result.success) {
 			errors = Object.fromEntries(
 				Object.entries(result.errors).map(([key, message]) => [`${PATH}.${key}`, message])
@@ -185,6 +188,7 @@
 		{tallas}
 		path={PATH}
 		{errors}
+		{bajoPedido}
 		disabled={isSaving}
 	/>
 

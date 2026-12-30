@@ -66,6 +66,8 @@ export interface TiendaProducto extends TiendaPrecios {
 	nombre: string;
 	portada_url: string | null;
 	colores: TiendaColor[];
+	/** Se prepara a pedido; `agotado` y `disponible` ya lo tienen en cuenta */
+	bajo_pedido: boolean;
 }
 
 export interface TiendaImagen {
@@ -102,6 +104,7 @@ export interface TiendaProductoDetalle extends TiendaPrecios {
 	composicion: string | null;
 	seccion: TiendaRef;
 	categorias: TiendaRef[];
+	bajo_pedido: boolean;
 	colores: TiendaProductoColor[];
 }
 

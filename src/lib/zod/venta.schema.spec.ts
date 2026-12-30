@@ -19,6 +19,7 @@ const base = {
 	cliente_telefono: '',
 	descuento: '',
 	nota: '',
+	fecha_entrega: '',
 	pagos: [pago('EFECTIVO')]
 };
 
@@ -36,9 +37,20 @@ describe('createVentaCheckoutSchema', () => {
 				cliente_telefono: null,
 				descuento: 0,
 				nota: null,
+				fecha_entrega: null,
 				pagos: [{ metodo: 'EFECTIVO', monto: 100 }]
 			}
 		});
+	});
+
+	it('envía la fecha de entrega, aunque ya haya pasado, y rechaza una inexistente', () => {
+		const schema = createVentaCheckoutSchema({ cobrar: false, subtotal: 10, total: 10 });
+		const pasada = validateSchemaDeep(schema, { ...base, fecha_entrega: '2020-01-31' });
+		expect(pasada.success && pasada.data.fecha_entrega).toBe('2020-01-31');
+
+		expect(validateSchemaDeep(schema, { ...base, fecha_entrega: '2027-02-30' }).success).toBe(
+			false
+		);
 	});
 
 	it('acepta los canales nuevos', () => {

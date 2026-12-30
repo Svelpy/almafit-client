@@ -281,6 +281,19 @@ export function erroresEnPagosOriginales(
 
 // ── Carrito ───────────────────────────────────────────────────────────────────────────────────
 
+/** Unidades que limitan la venta del SKU; null = sin límite (se prepara a pedido) */
+export function stockDisponible(sku: SkuInventario): number | null {
+	return sku.bajo_pedido ? null : sku.stock.cantidad;
+}
+
+/** true si la fecha de entrega (YYYY-MM-DD) es anterior a hoy */
+export function entregaVencida(
+	fecha: string | null | undefined,
+	today: string = todayISO()
+): boolean {
+	return !!fecha && fecha < today;
+}
+
 export function lineaDesdeSku(sku: SkuInventario, cantidad = 1): CarritoLinea {
 	return {
 		sku_id: sku.id,
@@ -292,7 +305,8 @@ export function lineaDesdeSku(sku: SkuInventario, cantidad = 1): CarritoLinea {
 		precio_normal: sku.precio.normal,
 		precio_unitario: sku.precio_vigente,
 		precio_actual: sku.precio_vigente,
-		stock: sku.stock.cantidad,
+		stock: stockDisponible(sku),
+		bajo_pedido: sku.bajo_pedido,
 		cantidad,
 		descuento_unitario: ''
 	};
@@ -304,19 +318,22 @@ export type AgregarResultado =
 
 /**
  * Agrega una unidad del SKU: suma a su línea si ya está en el carrito (al final de la lista, para que
- * lo último escaneado quede visible) o crea una nueva. Nunca supera el stock disponible.
+ * lo último escaneado quede visible) o crea una nueva. Nunca supera el stock disponible, salvo en
+ * un producto bajo pedido.
  */
 export function agregarAlCarrito(
 	lineas: readonly CarritoLinea[],
 	sku: SkuInventario
 ): AgregarResultado {
-	const stock = sku.stock.cantidad;
+	const stock = stockDisponible(sku);
 	const existente = lineas.find((linea) => linea.sku_id === sku.id);
 	const cantidad = (existente?.cantidad ?? 0) + 1;
 	const nombre = `${sku.producto_nombre} (${sku.color_nombre}, ${sku.talla_etiqueta})`;
 
-	if (stock <= 0) return { ok: false, lineas: [...lineas], error: `${nombre} está agotado.` };
-	if (cantidad > stock) {
+	if (stock !== null && stock <= 0) {
+		return { ok: false, lineas: [...lineas], error: `${nombre} está agotado.` };
+	}
+	if (stock !== null && cantidad > stock) {
 		return {
 			ok: false,
 			lineas: [...lineas],
@@ -332,7 +349,13 @@ export function agregarAlCarrito(
 		cantidad,
 		lineas: lineas.map((linea) =>
 			linea.sku_id === sku.id
-				? { ...linea, cantidad, stock, precio_actual: sku.precio_vigente }
+				? {
+						...linea,
+						cantidad,
+						stock,
+						bajo_pedido: sku.bajo_pedido,
+						precio_actual: sku.precio_vigente
+					}
 				: linea
 		)
 	};
@@ -392,6 +415,8 @@ export function lineasDesdeVenta(
 	const porId = new Map(skus.map((sku) => [sku.id, sku]));
 	return venta.items.map((item) => {
 		const sku = porId.get(item.sku_id);
+		// Manda lo que diga hoy el inventario; si el SKU ya no está, lo que trae la venta
+		const bajoPedido = sku?.bajo_pedido ?? item.bajo_pedido;
 		return {
 			sku_id: item.sku_id,
 			producto_nombre: item.producto_nombre,
@@ -402,7 +427,8 @@ export function lineasDesdeVenta(
 			precio_normal: item.precio_normal,
 			precio_unitario: item.precio_unitario,
 			precio_actual: sku?.precio_vigente ?? null,
-			stock: sku?.stock.cantidad ?? null,
+			stock: sku ? stockDisponible(sku) : null,
+			bajo_pedido: bajoPedido,
 			cantidad: item.cantidad,
 			descuento_unitario: item.descuento_unitario ? String(item.descuento_unitario) : '',
 			...(!sku && { eliminado: true })
@@ -423,11 +449,16 @@ export function sincronizarLineas(
 	const result = lineas.map((linea) => {
 		const sku = porId.get(linea.sku_id);
 		if (!sku) return linea;
-		if (linea.stock === sku.stock.cantidad && linea.precio_actual === sku.precio_vigente) {
+		const stock = stockDisponible(sku);
+		if (
+			linea.stock === stock &&
+			!!linea.bajo_pedido === sku.bajo_pedido &&
+			linea.precio_actual === sku.precio_vigente
+		) {
 			return linea;
 		}
 		cambio = true;
-		return { ...linea, stock: sku.stock.cantidad, precio_actual: sku.precio_vigente };
+		return { ...linea, stock, bajo_pedido: sku.bajo_pedido, precio_actual: sku.precio_vigente };
 	});
 	return cambio ? result : [...lineas];
 }
@@ -539,6 +570,9 @@ export interface EstadoStockSku {
 
 /** Disponibilidad de un SKU descontando lo que ya está en el carrito */
 export function estadoStockSku(sku: SkuInventario, enCarrito = 0): EstadoStockSku {
+	if (sku.bajo_pedido) {
+		return { restantes: Infinity, texto: 'Bajo pedido', agotado: false, bajo: false };
+	}
 	const cantidad = sku.stock.cantidad;
 	const restantes = Math.max(0, cantidad - enCarrito);
 	if (cantidad <= 0) return { restantes: 0, texto: 'Agotado', agotado: true, bajo: false };

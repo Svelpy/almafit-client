@@ -259,6 +259,9 @@
 						})}
 					</p>
 				{/if}
+				{#if producto.bajo_pedido}
+					<p class="text-light-two_d dark:text-dark-two_d">Se prepara a pedido</p>
+				{/if}
 			</header>
 
 			{#if producto.colores.length > 0}

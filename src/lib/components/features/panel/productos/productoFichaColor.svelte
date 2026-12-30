@@ -24,6 +24,8 @@
 	/** Las acciones sin handler (según permisos) no se muestran */
 	interface Props {
 		color: ProductoColor;
+		/** El producto se prepara a pedido: no se muestra la cantidad en stock */
+		bajoPedido?: boolean;
 		onEdit?: () => void;
 		onDelete?: () => void;
 		onAdjustStock?: (sku: ProductoSku) => void;
@@ -31,7 +33,14 @@
 		disabled?: boolean;
 	}
 
-	let { color, onEdit, onDelete, onAdjustStock, disabled = false }: Props = $props();
+	let {
+		color,
+		bajoPedido = false,
+		onEdit,
+		onDelete,
+		onAdjustStock,
+		disabled = false
+	}: Props = $props();
 
 	const ICON_BUTTON =
 		'inline-flex size-9 items-center justify-center text-light-two_d transition-colors hover:bg-light-one_d hover:text-light-two focus-visible:ring-2 focus-visible:ring-light-three focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 dark:text-dark-two_d dark:hover:bg-dark-one_d dark:hover:text-dark-two';
@@ -163,14 +172,18 @@
 										{formatCurrency(sku.precio_vigente)}
 									</TableCell>
 									<TableCell class="px-3 py-2 whitespace-nowrap">
-										{formatNumber(sku.stock.cantidad)}
-										<span class="text-xs text-light-two_d dark:text-dark-two_d">
-											(mín. {formatNumber(sku.stock.minimo)})
-										</span>
-										{#if bajo}
-											<Badge variant="warning" size="sm" class="ml-1">
-												{sku.stock.cantidad === 0 ? 'Agotado' : 'Bajo'}
-											</Badge>
+										{#if bajoPedido}
+											Bajo pedido
+										{:else}
+											{formatNumber(sku.stock.cantidad)}
+											<span class="text-xs text-light-two_d dark:text-dark-two_d">
+												(mín. {formatNumber(sku.stock.minimo)})
+											</span>
+											{#if bajo}
+												<Badge variant="warning" size="sm" class="ml-1">
+													{sku.stock.cantidad === 0 ? 'Agotado' : 'Bajo'}
+												</Badge>
+											{/if}
 										{/if}
 									</TableCell>
 									<TableCell class="px-3 py-2">

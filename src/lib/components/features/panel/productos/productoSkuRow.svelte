@@ -17,6 +17,8 @@
 		errors: Record<string, string>;
 		/** Códigos de barras de las demás filas del formulario: la sugerencia no los repite */
 		usedBarcodes?: readonly string[];
+		/** El producto se prepara a pedido: no se muestra la cantidad en stock */
+		bajoPedido?: boolean;
 		disabled?: boolean;
 		onRemove: () => void;
 	}
@@ -28,6 +30,7 @@
 		path,
 		errors,
 		usedBarcodes = [],
+		bajoPedido = false,
 		disabled = false,
 		onRemove
 	}: Props = $props();
@@ -154,12 +157,14 @@
 
 		{#if sku.id}
 			<!-- SKU ya guardado: la API no acepta su stock junto al sabor (color), se ajusta aparte -->
-			<p class="text-sm text-light-two_d sm:col-span-2 lg:col-span-3 dark:text-dark-two_d">
-				Stock actual: <span class="font-medium text-light-two dark:text-dark-two">
-					{sku.stock.cantidad}
-				</span>
-				(mín. {sku.stock.minimo}). Se ajusta desde la ficha con «Ajustar stock».
-			</p>
+			{#if !bajoPedido}
+				<p class="text-sm text-light-two_d sm:col-span-2 lg:col-span-3 dark:text-dark-two_d">
+					Stock actual: <span class="font-medium text-light-two dark:text-dark-two">
+						{sku.stock.cantidad}
+					</span>
+					(mín. {sku.stock.minimo}). Se ajusta desde la ficha con «Ajustar stock».
+				</p>
+			{/if}
 			{#if sku.costo_actual !== undefined}
 				<!-- Solo si se cargó del kardex: sin el valor actual se pisaría a ciegas -->
 				<Input
@@ -177,21 +182,23 @@
 					id="{id}-costo-ayuda"
 					class="text-xs text-light-two_d sm:col-span-1 sm:self-end lg:col-span-2 dark:text-dark-two_d"
 				>
-					Corregilo si está mal: cambia el costo de las unidades en stock sin registrar un
-					movimiento en el kardex. Las ventas ya hechas conservan su costo.
+					Corregilo si está mal: cambia el costo {bajoPedido ? '' : 'de las unidades en stock'} sin registrar
+					un movimiento en el kardex. Las ventas ya hechas conservan su costo.
 				</p>
 			{/if}
 		{:else}
-			<Input
-				id="{id}-cantidad"
-				label="Stock"
-				bind:value={sku.stock.cantidad}
-				error={err('stock.cantidad')}
-				aria-invalid={!!err('stock.cantidad')}
-				inputmode="numeric"
-				autocomplete="off"
-				required
-			/>
+			{#if !bajoPedido}
+				<Input
+					id="{id}-cantidad"
+					label="Stock"
+					bind:value={sku.stock.cantidad}
+					error={err('stock.cantidad')}
+					aria-invalid={!!err('stock.cantidad')}
+					inputmode="numeric"
+					autocomplete="off"
+					required
+				/>
+			{/if}
 			<Input
 				id="{id}-minimo"
 				label="Stock mínimo"
@@ -217,8 +224,10 @@
 				id="{id}-costo-ayuda"
 				class="-mt-1 text-xs text-light-two_d sm:col-span-2 lg:col-span-3 dark:text-dark-two_d"
 			>
-				Lo que te cuesta cada unidad (botella, ingredientes y envase). El stock inicial entra al
-				kardex a este costo; sin costo, a Bs 0.
+				Lo que te cuesta cada unidad (botella, ingredientes y envase).
+				{#if !bajoPedido}
+					El stock inicial entra al kardex a este costo; sin costo, a Bs 0.
+				{/if}
 			</p>
 		{/if}
 	</fieldset>

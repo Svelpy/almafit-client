@@ -122,7 +122,7 @@
 					<div>
 						<dt class={LABEL}>Stock total</dt>
 						<dd class="mt-1 text-light-two dark:text-dark-two">
-							{formatNumber(producto.resumen.stock_total)}
+							{producto.bajo_pedido ? 'Bajo pedido' : formatNumber(producto.resumen.stock_total)}
 						</dd>
 					</div>
 					<div>
@@ -254,6 +254,7 @@
 					{#if catalogos}
 						<ProductoColorEditor
 							productoId={producto.id}
+							bajoPedido={producto.bajo_pedido}
 							{color}
 							colores={catalogos.colores}
 							tallas={catalogos.tallas}
@@ -268,6 +269,7 @@
 				{:else}
 					<ProductoFichaColor
 						{color}
+						bajoPedido={producto.bajo_pedido}
 						disabled={isEditing}
 						onEdit={onEdit && (() => onEdit({ tipo: 'color', colorId: color.id }))}
 						onDelete={onDeleteColor && (() => onDeleteColor(color))}
@@ -282,6 +284,7 @@
 			{#if catalogos}
 				<ProductoColorEditor
 					productoId={producto.id}
+					bajoPedido={producto.bajo_pedido}
 					color={null}
 					colores={catalogos.colores}
 					tallas={catalogos.tallas}

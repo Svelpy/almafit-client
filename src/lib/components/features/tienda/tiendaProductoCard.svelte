@@ -61,6 +61,9 @@
 				{producto.nombre}
 			</h3>
 			<TiendaPrecio precios={producto} compacto class="justify-center text-sm" />
+			{#if producto.bajo_pedido}
+				<p class="text-xs text-light-two_d dark:text-dark-two_d">Se prepara a pedido</p>
+			{/if}
 		</div>
 	</a>
 

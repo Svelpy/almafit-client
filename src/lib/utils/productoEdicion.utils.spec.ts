@@ -291,6 +291,7 @@ const productoGuardado = (): ProductoDetalle =>
 		cuidados: 'Lavar',
 		composicion: null,
 		is_visible: true,
+		bajo_pedido: true,
 		categorias: [{ id: U(9) }, { id: U(1) }],
 		colores: []
 	}) as unknown as ProductoDetalle;
@@ -305,6 +306,10 @@ const datosPatch = (edit: (values: ReturnType<typeof toProductoDatosForm>) => vo
 describe('buildProductoPatch', () => {
 	it('sin cambios (aunque las categorías estén en otro orden) devuelve un body vacío', () => {
 		expect(datosPatch((values) => values.categoria_ids.reverse())).toEqual({});
+	});
+
+	it('envía bajo_pedido solo si cambió', () => {
+		expect(datosPatch((values) => (values.bajo_pedido = false))).toEqual({ bajo_pedido: false });
 	});
 
 	it('envía los textos cambiados y null al vaciarlos', () => {

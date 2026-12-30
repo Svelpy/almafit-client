@@ -59,6 +59,7 @@ export function createProductoFormValues(seccionId = ''): ProductoFormValues {
 		cuidados: '',
 		composicion: '',
 		is_visible: true,
+		bajo_pedido: true,
 		categoria_ids: [],
 		colores: []
 	};
@@ -97,13 +98,25 @@ export function isProductoFormDirty(values: ProductoFormValues): boolean {
  * y `tipo`, y solo las ya subidas. El schema descarta el resto de campos de interfaz.
  */
 export function toProductoInput(values: ProductoFormValues): ProductoInput {
-	return { ...values, colores: values.colores.map(toProductoColorInput) };
+	return {
+		...values,
+		colores: values.colores.map((color) => toProductoColorInput(color, values.bajo_pedido))
+	};
 }
 
-/** Un color del formulario en la forma que valida `productoColorSchema` (solo imágenes subidas) */
-export function toProductoColorInput(color: ProductoFormColor): ProductoColorInput {
+/**
+ * Un color del formulario en la forma que valida `productoColorSchema` (solo imágenes subidas). En
+ * un producto bajo pedido la cantidad no se muestra, así que los SKUs nuevos van con stock 0.
+ */
+export function toProductoColorInput(
+	color: ProductoFormColor,
+	bajoPedido = false
+): ProductoColorInput {
 	return {
 		...color,
+		skus: bajoPedido
+			? color.skus.map((sku) => (sku.id ? sku : { ...sku, stock: { ...sku.stock, cantidad: '0' } }))
+			: color.skus,
 		imagenes: color.imagenes
 			.filter((imagen) => imagen.status === 'ready')
 			.map(({ url, tipo }) => ({ url, tipo: tipo ?? IMAGEN_TIPO_DEFAULT }))
@@ -124,6 +137,7 @@ export function toProductoDatosForm(producto: ProductoDetalle): ProductoFormValu
 		cuidados: producto.cuidados ?? '',
 		composicion: producto.composicion ?? '',
 		is_visible: producto.is_visible,
+		bajo_pedido: producto.bajo_pedido,
 		categoria_ids: producto.categorias.map((categoria) => categoria.id),
 		colores: []
 	};
@@ -226,6 +240,7 @@ export function productoDatosFormSignature(values: ProductoFormValues): string {
 		values.cuidados,
 		values.composicion,
 		values.is_visible,
+		values.bajo_pedido,
 		[...values.categoria_ids].sort()
 	]);
 }
@@ -337,6 +352,7 @@ export function buildProductoPatch(
 		patch.composicion = parsed.composicion;
 	}
 	if (parsed.is_visible !== original.is_visible) patch.is_visible = parsed.is_visible;
+	if (parsed.bajo_pedido !== original.bajo_pedido) patch.bajo_pedido = parsed.bajo_pedido;
 
 	const antes = original.categorias.map((categoria) => categoria.id).sort();
 	const despues = [...parsed.categoria_ids].sort();

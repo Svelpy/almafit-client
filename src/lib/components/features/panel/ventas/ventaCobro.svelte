@@ -12,6 +12,7 @@
 	import {
 		calcularTotales,
 		compararPrecios,
+		entregaVencida,
 		formatCurrency,
 		parseMonto,
 		tieneErrores,
@@ -68,6 +69,7 @@
 	const bloqueado = $derived(vacio || lineasConError > 0 || submitting !== null);
 	const esWhatsapp = $derived(checkout.canal === VENTA_CANAL.WHATSAPP);
 	const aDistancia = $derived(esCanalADistancia(checkout.canal));
+	const fechaPasada = $derived(entregaVencida(checkout.fecha_entrega));
 	// En mostrador lo normal es cobrar; un pedido a distancia (WhatsApp, redes…) se guarda hasta que pague
 	const cobrarPrincipal = $derived(puedeCobrar && !aDistancia);
 
@@ -192,6 +194,44 @@
 				{#if errores.descuento}
 					<p role="alert" class="mt-1 text-sm text-light-error dark:text-dark-error">
 						{errores.descuento}
+					</p>
+				{/if}
+			</div>
+
+			<div>
+				<label for="{id}-entrega" class={labelClass}>Fecha de entrega</label>
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<input
+						id="{id}-entrega"
+						type="date"
+						bind:value={checkout.fecha_entrega}
+						aria-invalid={!!errores.fecha_entrega}
+						aria-describedby={fechaPasada ? `${id}-entrega-aviso` : undefined}
+						disabled={submitting !== null}
+						class={[campoClass, bordeClass(errores.fecha_entrega), 'max-w-48 px-2.5']}
+					/>
+					{#if checkout.fecha_entrega}
+						<button
+							type="button"
+							class={disclosureClass}
+							disabled={submitting !== null}
+							onclick={() => (checkout.fecha_entrega = '')}
+						>
+							Quitar fecha
+						</button>
+					{/if}
+				</div>
+				{#if errores.fecha_entrega}
+					<p role="alert" class="mt-1 text-sm text-light-error dark:text-dark-error">
+						{errores.fecha_entrega}
+					</p>
+				{:else if fechaPasada}
+					<p
+						id="{id}-entrega-aviso"
+						role="status"
+						class="mt-1 text-sm text-[color-mix(in_oklab,var(--color-light-warning)_60%,black)] dark:text-dark-warning"
+					>
+						Esa fecha ya pasó. Revisala antes de guardar.
 					</p>
 				{/if}
 			</div>

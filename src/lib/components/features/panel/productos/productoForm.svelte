@@ -280,6 +280,7 @@
 					path="colores.{index}"
 					{errors}
 					{usedBarcodes}
+					bajoPedido={values.bajo_pedido}
 					disabled={isSaving}
 					onRemove={() => removeColor(color.key)}
 				/>

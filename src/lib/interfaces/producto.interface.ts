@@ -34,6 +34,8 @@ export interface Producto {
 	cuidados: string | null;
 	composicion: string | null;
 	is_visible: boolean;
+	/** Se prepara a pedido: se puede vender aunque no haya stock */
+	bajo_pedido: boolean;
 	seccion_id: string;
 	seccion: Seccion;
 	resumen: ProductoResumen;
@@ -140,6 +142,8 @@ export interface CreateProductoRequest {
 	cuidados: string | null;
 	composicion: string | null;
 	is_visible: boolean;
+	/** La API usa true si se omite */
+	bajo_pedido: boolean;
 	categoria_ids: string[];
 	colores: CreateProductoColorRequest[];
 }
@@ -260,6 +264,7 @@ export interface ProductoFormValues {
 	cuidados: string;
 	composicion: string;
 	is_visible: boolean;
+	bajo_pedido: boolean;
 	categoria_ids: string[];
 	colores: ProductoFormColor[];
 }

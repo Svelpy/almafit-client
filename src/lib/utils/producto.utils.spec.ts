@@ -95,3 +95,21 @@ describe('toProductoInput', () => {
 		]);
 	});
 });
+
+describe('toProductoInput con un producto bajo pedido', () => {
+	it('manda stock 0 en los tamaños nuevos porque la cantidad no se muestra', () => {
+		const sku = { ...createProductoSku(), stock: { cantidad: '7', minimo: '1' } };
+		const values = {
+			...createProductoFormValues(),
+			colores: [{ ...createProductoColor('c1'), skus: [sku] }]
+		};
+
+		expect(toProductoInput(values).colores[0].skus[0].stock).toEqual({
+			cantidad: '0',
+			minimo: '1'
+		});
+		expect(
+			toProductoInput({ ...values, bajo_pedido: false }).colores[0].skus[0].stock
+		).toMatchObject({ cantidad: '7' });
+	});
+});

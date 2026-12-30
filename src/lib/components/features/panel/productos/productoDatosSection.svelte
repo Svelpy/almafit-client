@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Input, Select, TextArea } from '#lib/components/ui/index.ts';
+	import { Input, Select, Switch, TextArea } from '#lib/components/ui/index.ts';
 	import { PlusIcon } from '#lib/icons/outline/index.ts';
 	import type { ProductoFormValues, Seccion } from '#lib/interfaces/index.ts';
 	import { PRODUCTO_LIMITS } from '#lib/zod/index.ts';
@@ -85,6 +85,14 @@
 		autocomplete="off"
 		placeholder="Ej. Kéfir de leche"
 		required
+	/>
+
+	<Switch
+		class="sm:col-span-2"
+		label="Bajo pedido"
+		description="Se prepara cuando te lo piden: se puede vender aunque no haya stock."
+		bind:checked={values.bajo_pedido}
+		{disabled}
 	/>
 
 	<TextArea

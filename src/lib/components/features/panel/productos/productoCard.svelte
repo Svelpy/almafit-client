@@ -51,7 +51,9 @@
 			<Badge variant={producto.is_visible ? 'success' : 'secondary'} dot>
 				{formatBoolean(producto.is_visible, { trueLabel: 'Visible', falseLabel: 'Oculto' })}
 			</Badge>
-			{#if sinStock}
+			{#if producto.bajo_pedido}
+				<Badge variant="secondary" size="sm">Bajo pedido</Badge>
+			{:else if sinStock}
 				<Badge variant="warning" size="sm">Sin stock</Badge>
 			{:else}
 				<span class="text-xs text-light-two_d dark:text-dark-two_d">

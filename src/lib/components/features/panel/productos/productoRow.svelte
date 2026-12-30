@@ -51,7 +51,9 @@
 		<ProductoPrecio resumen={producto.resumen} />
 	</TableCell>
 	<TableCell class="hidden px-4 py-3 text-sm @min-[56rem]:table-cell">
-		{#if sinStock}
+		{#if producto.bajo_pedido}
+			<Badge variant="secondary" size="sm">Bajo pedido</Badge>
+		{:else if sinStock}
 			<Badge variant="warning" size="sm">Sin stock</Badge>
 		{:else}
 			<span class="text-light-two dark:text-dark-two">

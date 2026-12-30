@@ -19,6 +19,8 @@
 		errors: Record<string, string>;
 		/** Códigos de barras de todo el formulario (al crear un producto, de todos sus colores) */
 		usedBarcodes?: readonly string[];
+		/** El producto se prepara a pedido: los tamaños no piden cantidad en stock */
+		bajoPedido?: boolean;
 		disabled?: boolean;
 		/** Sin handler no se muestra «Quitar color» (al editar, eliminar es una acción aparte) */
 		onRemove?: () => void;
@@ -33,6 +35,7 @@
 		path,
 		errors,
 		usedBarcodes,
+		bajoPedido = false,
 		disabled = false,
 		onRemove
 	}: Props = $props();
@@ -133,6 +136,7 @@
 					path="{path}.skus.{index}"
 					{errors}
 					usedBarcodes={barcodes}
+					{bajoPedido}
 					{disabled}
 					onRemove={() => removeSku(sku.key)}
 				/>

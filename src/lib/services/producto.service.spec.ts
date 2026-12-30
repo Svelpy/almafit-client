@@ -46,6 +46,7 @@ describe('productoService', () => {
 			cuidados: null,
 			composicion: null,
 			is_visible: true,
+			bajo_pedido: true,
 			categoria_ids: [],
 			colores: []
 		};

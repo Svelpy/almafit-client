@@ -71,6 +71,7 @@
 		cliente_telefono: base?.cliente_telefono ?? '',
 		descuento: base?.descuento ? String(base.descuento) : '0',
 		nota: base?.nota ?? '',
+		fecha_entrega: base?.fecha_entrega ?? '',
 		pagos: [pagoInicial()]
 	});
 
@@ -84,6 +85,7 @@
 			cliente_telefono: guardado.cliente_telefono ?? base.cliente_telefono,
 			descuento: guardado.descuento ?? base.descuento,
 			nota: guardado.nota ?? base.nota,
+			fecha_entrega: guardado.fecha_entrega ?? base.fecha_entrega,
 			pagos: Array.isArray(guardado.pagos) && guardado.pagos.length ? guardado.pagos : base.pagos
 		};
 	}

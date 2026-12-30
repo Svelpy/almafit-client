@@ -10,6 +10,7 @@ import {
 	accionesVenta,
 	addDaysISO,
 	agregarAlCarrito,
+	entregaVencida,
 	agruparInventario,
 	buildWhatsappUrl,
 	calcularCambio,
@@ -69,6 +70,7 @@ function sku(overrides: Partial<SkuInventario> = {}): SkuInventario {
 		talla_id: 't1',
 		codigo_barras: '8412345678905',
 		is_visible: true,
+		bajo_pedido: false,
 		precio: { normal: 29.95, rebajado: 19.95, rebaja_hasta: '2026-12-31' },
 		stock: { cantidad: 3, minimo: 1, actualizado: '2026-10-29T15:00:00Z' },
 		created_at: '',
@@ -114,6 +116,7 @@ const venta: VentaDetalle = {
 	total: 80,
 	total_pagado: 0,
 	nota: 'Recoge el sábado',
+	fecha_entrega: null,
 	confirmada_at: null,
 	cancelada_at: null,
 	created_at: '',
@@ -131,7 +134,8 @@ const venta: VentaDetalle = {
 			producto_nombre: 'Kéfir de leche',
 			color_nombre: 'Frutilla',
 			talla_etiqueta: '500 ml',
-			codigo_barras: null
+			codigo_barras: null,
+			bajo_pedido: false
 		},
 		{
 			id: 'i2',
@@ -144,7 +148,8 @@ const venta: VentaDetalle = {
 			producto_nombre: 'Kéfir de agua',
 			color_nombre: 'Maracuyá',
 			talla_etiqueta: '1 L',
-			codigo_barras: null
+			codigo_barras: null,
+			bajo_pedido: false
 		}
 	],
 	pagos: []
@@ -544,5 +549,51 @@ describe('liquidarPagos', () => {
 		expect(
 			erroresEnPagosOriginales({ 'pagos.0.monto': 'a', pagos: 'b', descuento: 'c' }, [2])
 		).toEqual({ 'pagos.2.monto': 'a', pagos: 'b', descuento: 'c' });
+	});
+});
+
+describe('productos bajo pedido', () => {
+	const bajoPedido = sku({
+		bajo_pedido: true,
+		stock: { cantidad: 0, minimo: 0, actualizado: '' }
+	});
+
+	it('se agregan sin stock y sin límite de unidades', () => {
+		const primero = agregarAlCarrito([], bajoPedido);
+		expect(primero.ok).toBe(true);
+		const segundo = agregarAlCarrito(primero.lineas, bajoPedido);
+		expect(segundo.lineas[0]).toMatchObject({ cantidad: 2, stock: null, bajo_pedido: true });
+		expect(validarLinea(segundo.lineas[0])).toEqual({});
+	});
+
+	it('muestran «Bajo pedido» en lugar de la cantidad', () => {
+		expect(estadoStockSku(bajoPedido, 4)).toMatchObject({
+			texto: 'Bajo pedido',
+			agotado: false,
+			bajo: false
+		});
+	});
+
+	it('el inventario de hoy decide si la línea guardada tiene límite', () => {
+		const [sinLimite] = lineasDesdeVenta(venta, [bajoPedido]);
+		expect(sinLimite).toMatchObject({ stock: null, bajo_pedido: true });
+
+		const [conLimite] = sincronizarLineas([sinLimite], [sku()]);
+		expect(conLimite).toMatchObject({ stock: 3, bajo_pedido: false });
+	});
+
+	it('el pedido guardado no envía bajo_pedido en sus ítems', () => {
+		const [item] = toItemsRequest(lineasDesdeVenta(venta, [bajoPedido]));
+		expect(item).not.toHaveProperty('bajo_pedido');
+	});
+});
+
+describe('entregaVencida', () => {
+	it('solo avisa de fechas anteriores a hoy', () => {
+		expect(entregaVencida('2026-12-29', '2026-12-30')).toBe(true);
+		expect(entregaVencida('2026-12-30', '2026-12-30')).toBe(false);
+		expect(entregaVencida('2027-01-02', '2026-12-30')).toBe(false);
+		expect(entregaVencida('', '2026-12-30')).toBe(false);
+		expect(entregaVencida(null, '2026-12-30')).toBe(false);
 	});
 });

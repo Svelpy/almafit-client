@@ -22,6 +22,8 @@ export interface VentaItem {
 	color_nombre: string;
 	talla_etiqueta: string;
 	codigo_barras: string | null;
+	/** Solo lectura: lo pone la API, no se envía */
+	bajo_pedido: boolean;
 }
 
 /** Venta del listado (`GET /ventas/`), sin ítems */
@@ -47,6 +49,8 @@ export interface Venta {
 	/** Métodos de sus pagos, sin repetir (vacío en un pedido pendiente) */
 	metodos_pago: MetodoPago[];
 	nota: string | null;
+	/** Fecha YYYY-MM-DD en que se entrega; null si no se acordó */
+	fecha_entrega: string | null;
 	confirmada_at: string | null;
 	cancelada_at: string | null;
 	created_at: string;
@@ -133,6 +137,8 @@ export interface CreateVentaRequest {
 	cliente_telefono: string | null;
 	descuento: number;
 	nota: string | null;
+	/** YYYY-MM-DD; la API no comprueba que no haya pasado */
+	fecha_entrega?: string | null;
 	items: VentaItemRequest[];
 	pagos: VentaPagoRequest[];
 }
@@ -147,6 +153,8 @@ export interface ReplaceVentaItemsRequest {
 	cliente_telefono?: string | null;
 	descuento?: number;
 	nota?: string | null;
+	/** null quita la fecha */
+	fecha_entrega?: string | null;
 	items: VentaItemRequest[];
 	recalcular_precios?: boolean;
 }
@@ -169,6 +177,8 @@ export interface SkuInventario {
 	talla_id: string;
 	codigo_barras: string | null;
 	is_visible: boolean;
+	/** Su producto se prepara a pedido: se vende aunque el stock sea 0 */
+	bajo_pedido: boolean;
 	precio: ProductoPrecio;
 	stock: ProductoStock;
 	created_at: string;
@@ -214,8 +224,9 @@ export interface CarritoLinea {
 	precio_unitario: number;
 	/** Precio vigente hoy; null si no se pudo consultar (SKU fuera del catálogo) */
 	precio_actual: number | null;
-	/** Stock disponible; null si no se conoce */
+	/** Stock disponible; null si no limita la venta (bajo pedido) o no se conoce */
 	stock: number | null;
+	bajo_pedido?: boolean;
 	cantidad: number;
 	/** Descuento por unidad tal como lo escribe el usuario */
 	descuento_unitario: string;
@@ -242,6 +253,8 @@ export interface VentaCheckoutValues {
 	cliente_telefono: string;
 	descuento: string;
 	nota: string;
+	/** YYYY-MM-DD o vacío */
+	fecha_entrega: string;
 	/** Solo se envían al cobrar; un pedido se guarda sin pagos */
 	pagos: PagoLinea[];
 }

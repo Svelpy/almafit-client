@@ -22,6 +22,7 @@ function sku(overrides: Partial<SkuInventario> = {}): SkuInventario {
 		talla_id: 't1',
 		codigo_barras: '8412345678905',
 		is_visible: true,
+		bajo_pedido: false,
 		precio: { normal: 29.95, rebajado: 19.95, rebaja_hasta: '2026-12-31' },
 		stock: { cantidad: 3, minimo: 1, actualizado: '2026-10-29T15:00:00Z' },
 		created_at: '',
@@ -200,5 +201,14 @@ describe('avisoPedido', () => {
 		expect(aviso.tipo).toBe('error');
 		expect(aviso.texto).toContain('Agotado: Camisa (Azul, M).');
 		expect(aviso.texto).toContain('Llegaste al stock disponible de Polo (Rojo, S).');
+	});
+});
+
+describe('cargarPedido con productos bajo pedido', () => {
+	it('entran completos aunque no haya stock', () => {
+		const bajoPedido = sku({ bajo_pedido: true, stock: { ...sku().stock, cantidad: 0 } });
+		const cargado = cargarPedido([], [bajoPedido], [{ sku_id: A, cantidad: 5 }]);
+		expect(cargado).toMatchObject({ unidades: 5, agotados: [], limitados: [] });
+		expect(cargado.lineas[0]).toMatchObject({ cantidad: 5, stock: null, bajo_pedido: true });
 	});
 });

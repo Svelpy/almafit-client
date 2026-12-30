@@ -37,6 +37,16 @@ const optionalText = (max: number, label: string) =>
 		.max(max, { message: `${label} no puede exceder los ${max} caracteres.` })
 		.transform((value) => value || null);
 
+// Vacío se envía como null (al editar un pedido, quita la fecha). Una fecha pasada es válida: la
+// caja solo avisa
+const optionalDate = z
+	.string()
+	.trim()
+	.refine((value) => value === '' || z.iso.date().safeParse(value).success, {
+		message: 'Ingresá una fecha válida.'
+	})
+	.transform((value) => value || null);
+
 const pagoSchema = z
 	.object({
 		metodo: z.enum(METODO_PAGO, { message: 'Elegí el método de pago.' }),
@@ -135,6 +145,7 @@ export function createVentaCheckoutSchema({ cobrar, subtotal, total }: VentaChec
 				message: 'El descuento no puede superar el subtotal.'
 			}),
 		nota: optionalText(VENTA_LIMITS.NOTA_MAX, 'La nota'),
+		fecha_entrega: optionalDate,
 		pagos: cobrar
 			? createVentaPagosSchema(total)
 			: z.array(z.unknown()).transform((): VentaPagoRequest[] => [])
