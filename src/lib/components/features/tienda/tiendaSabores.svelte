@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import type { TiendaFiltros, TiendaFiltrosOpciones } from '#lib/interfaces/index.ts';
 	import { filtrosToSearchParams } from '#lib/utils/index.ts';
+	import TiendaCarril from './tiendaCarril.svelte';
 
 	interface Props {
 		/** Sabores (colores en la API) y tamaños (tallas) con productos en este listado */
@@ -38,7 +39,7 @@
 {#snippet tapa(fondo: string, activa: boolean)}
 	<span
 		class={[
-			'block size-14 rounded-full outline-1 -outline-offset-1 outline-light-two/15 transition-shadow md:size-16 dark:outline-dark-two/20',
+			'block size-12 rounded-full outline-1 -outline-offset-1 outline-light-two/15 transition-shadow dark:outline-dark-two/20',
 			activa &&
 				'ring-2 ring-light-oro ring-offset-3 ring-offset-light-one dark:ring-offset-dark-one'
 		]}
@@ -52,7 +53,7 @@
 	<!-- reset="false": al elegir, la página no vuelve arriba; el listado cambia justo debajo -->
 	<section
 		aria-labelledby="sabores-titulo"
-		class="border-y border-light-oro/40 py-8 md:py-10 dark:border-dark-oro/30"
+		class="border-y border-light-oro/40 py-6 md:py-7 dark:border-dark-oro/30"
 		data-sveltekit-reset="false"
 	>
 		<h2
@@ -63,14 +64,12 @@
 		</h2>
 
 		{#if sabores.length > 0}
-			<ul
-				class="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-2 pb-2 md:mx-0 md:scroll-px-0 md:flex-wrap md:gap-x-7 md:gap-y-6 md:overflow-visible md:px-1"
-			>
+			<TiendaCarril nombre="sabores" class="-mx-4 mt-3 md:mx-0" listaClass="gap-3 md:gap-5">
 				<li class="shrink-0 snap-start">
 					<a
 						href={href({ colores: [] })}
 						aria-current={todos ? 'true' : undefined}
-						class="flex w-18 flex-col items-center gap-2.5 rounded-md text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-accent md:w-20"
+						class="flex w-16 flex-col items-center gap-2 rounded-md text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-accent md:w-20"
 					>
 						{@render tapa(mezcla, todos)}
 						<span class={todos ? 'font-semibold' : 'text-light-two_d dark:text-dark-two_d'}>
@@ -84,7 +83,7 @@
 						<a
 							href={href({ colores: alternar(filtros.colores, sabor.id) })}
 							aria-current={activa ? 'true' : undefined}
-							class="flex w-18 flex-col items-center gap-2.5 rounded-md text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-accent md:w-20"
+							class="flex w-16 flex-col items-center gap-2 rounded-md text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-accent md:w-20"
 						>
 							{@render tapa(sabor.codigo_hex ?? 'var(--color-light-one_d)', activa)}
 							<span
@@ -98,21 +97,21 @@
 						</a>
 					</li>
 				{/each}
-			</ul>
+			</TiendaCarril>
 		{/if}
 
 		{#if tamanos.length > 1}
-			<div class="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
-				<h3 class="text-sm font-semibold">Tamaño</h3>
-				<ul class="flex flex-wrap gap-2">
+			<div class="mt-3 flex items-center gap-x-2 md:gap-x-4">
+				<h3 class="shrink-0 text-sm font-semibold">Tamaño</h3>
+				<TiendaCarril nombre="tamaños" class="-mr-4 flex-1 md:mr-0" listaClass="gap-2">
 					{#each tamanos as tamano (tamano.id)}
 						{@const activo = filtros.tallas.includes(tamano.id)}
-						<li>
+						<li class="shrink-0 snap-start">
 							<a
 								href={href({ tallas: alternar(filtros.tallas, tamano.id) })}
 								aria-current={activo ? 'true' : undefined}
 								class={[
-									'inline-flex h-9 items-center rounded-full border px-4 text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-accent',
+									'inline-flex h-9 items-center rounded-full border px-4 text-sm whitespace-nowrap tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-accent',
 									activo
 										? 'border-light-three bg-light-three text-light-one dark:border-dark-three dark:bg-dark-three dark:text-dark-one'
 										: 'border-light-two/20 hover:border-light-three dark:border-dark-two/25 dark:hover:border-dark-three'
@@ -122,7 +121,7 @@
 							</a>
 						</li>
 					{/each}
-				</ul>
+				</TiendaCarril>
 			</div>
 		{/if}
 	</section>
